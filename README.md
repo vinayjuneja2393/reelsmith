@@ -15,6 +15,8 @@ captions, effects, stickers, transitions, sound effects, cut pauses, clean voice
 
 Web editor: **[open Reelsmith](https://claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh)** (no install)
 
+**New here? Read the [install and use guide](docs/GUIDE.md)**: what to install, every install option, your first reel and fixes.
+
 ---
 
 ## Install
