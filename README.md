@@ -1,5 +1,7 @@
 # Reelsmith
 
+[![test](https://github.com/vinayjuneja2393/reelsmith/actions/workflows/test.yml/badge.svg)](https://github.com/vinayjuneja2393/reelsmith/actions/workflows/test.yml)
+
 **Talking-head video in, finished Instagram reel out.** Tell your AI what you want in plain words and Reelsmith edits it:
 captions, effects, stickers, transitions, sound effects, cut pauses, clean voice. Rendered on your own computer.
 

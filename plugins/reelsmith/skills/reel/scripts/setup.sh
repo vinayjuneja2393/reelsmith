@@ -16,8 +16,6 @@ cp -R "$SKILL/engine/." "$RS/" || fail "could not copy the engine"
 mkdir -p "$RS/references" && cp -R "$SKILL/references/." "$RS/references/" 2>/dev/null
 # sound effects: shipped as one joined file per group, split back into one MP3 per sound in $RS/sounds
 if [ -f "$RS/sounds/pack.json" ]; then find "$RS/sounds" -mindepth 1 -type d -exec rm -rf {} + ; python3 "$SKILL/scripts/split_sounds.py" "$RS/sounds" || fail "could not unpack the sound effects"; fi
-# sound effects: shipped as one joined file per group, split back into one MP3 per sound in $RS/sounds
-if [ -f "$RS/sounds/pack.json" ]; then find "$RS/sounds" -mindepth 1 -type d -exec rm -rf {} + ; python3 "$SKILL/scripts/split_sounds.py" "$RS/sounds" || fail "could not unpack the sound effects"; fi
 
 # ---- tools
 for t in node npm ffmpeg ffprobe python3 curl tar; do have "$t" || fail "'$t' is not installed"; done
