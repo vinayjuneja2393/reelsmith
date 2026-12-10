@@ -1,0 +1,55 @@
+<h2 class="sr-only">Every transition as tap-to-pick options, plus where they go and their speed.</h2>
+<form class="elicit">
+  <div class="elicit-header">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11.586 2a1.5 1.5 0 0 1 1.06.44l2.914 2.914a1.5 1.5 0 0 1 .44 1.06V16.5a1.5 1.5 0 0 1-1.5 1.5h-9a1.5 1.5 0 0 1-1.492-1.347L4 16.5v-13A1.5 1.5 0 0 1 5.5 2zM5.5 3a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V7h-2.5A1.5 1.5 0 0 1 11 5.5V3zm7.04 10.304a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696m0-4a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696M12 5.5a.5.5 0 0 0 .5.5h2.293L12 3.207z"/></svg>
+    <span>Transition details</span>
+  </div>
+  <div class="elicit-body">
+    <div class="elicit-group">
+      <label class="elicit-question">Which transitions? (21)</label>
+      <div class="elicit-pills" data-name="transitions" data-multi="true">
+        <button type="button" class="elicit-pill" data-value="paper-tear (transitions 1)">Paper tears open</button>
+        <button type="button" class="elicit-pill" data-value="blade-slice (transitions 2)">White slash cut</button>
+        <button type="button" class="elicit-pill" data-value="whip-pan (transitions 3)">Fast swipe blur</button>
+        <button type="button" class="elicit-pill" data-value="flash (transitions 4)">White flash</button>
+        <button type="button" class="elicit-pill" data-value="glitch (transitions 5)">Glitch cut</button>
+        <button type="button" class="elicit-pill" data-value="zoom-through (transitions 6)">Dive into the next shot</button>
+        <button type="button" class="elicit-pill" data-value="spin-cut (transitions 7)">Spin to next shot</button>
+        <button type="button" class="elicit-pill" data-value="swipe (transitions 8)">Smooth push slide</button>
+        <button type="button" class="elicit-pill" data-value="iris (transitions 9)">Circle closes and opens</button>
+        <button type="button" class="elicit-pill" data-value="light-leak (transitions 10)">Warm light flash</button>
+        <button type="button" class="elicit-pill" data-value="stripes (transitions 11)">Diagonal stripes wipe</button>
+        <button type="button" class="elicit-pill" data-value="pixelate (transitions 12)">Pixels break apart</button>
+        <button type="button" class="elicit-pill" data-value="shutter (transitions 13)">Camera shutter closes</button>
+        <button type="button" class="elicit-pill" data-value="dip (transitions 14)">Fade to colour</button>
+        <button type="button" class="elicit-pill" data-value="vhs-rewind (transitions 15)">VHS rewind</button>
+        <button type="button" class="elicit-pill" data-value="door-split (transitions 16)">Doors slide open</button>
+        <button type="button" class="elicit-pill" data-value="card-flip (transitions 17)">Card flips over</button>
+        <button type="button" class="elicit-pill" data-value="focus-pull (transitions 18)">Blur out, blur in</button>
+        <button type="button" class="elicit-pill" data-value="zoom-rush (transitions 19)">Speed zoom cut</button>
+        <button type="button" class="elicit-pill" data-value="dot-reveal (transitions 20)">Dots build the picture</button>
+        <button type="button" class="elicit-pill" data-value="letter-dive (transitions 21)">Zoom into a letter</button>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">Where should they go?</label>
+      <div class="elicit-pills" data-name="where" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="every cut">On every cut</button>
+        <button type="button" class="elicit-pill" data-value="topic changes">Only topic changes</button>
+        <button type="button" class="elicit-pill" data-value="first cut only">Just the first cut</button>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">How quick?</label>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span style="font-size:13px; color:var(--text-secondary);">Quick</span>
+        <input type="range" data-name="speed" min="1" max="5" step="1" value="3" style="flex:1;">
+        <span style="font-size:13px; color:var(--text-secondary);">Slow</span>
+      </div>
+    </div>
+  </div>
+  <div class="elicit-footer">
+    <button type="button" class="elicit-skip">Skip</button>
+    <button type="button" class="elicit-submit">Continue</button>
+  </div>
+</form>

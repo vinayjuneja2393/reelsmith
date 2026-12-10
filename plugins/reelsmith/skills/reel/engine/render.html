@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Reelsmith renderer</title></head>
+<body style="margin:0;background:#000">
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>window.RS_SEG_FORCE = 'CPU';  /* offline: always the HD cut-out, never the basic one */</script>
+<script src="vendor/seg/selfie_segmentation.js"></script>
+<script src="seg-hd.js"></script>
+<script src="engine.js"></script>
+<script src="fx-signature.js"></script>
+<script src="vfx-presets.js"></script>
+<script src="vfx-presets2.js"></script>
+<script src="vfx-presets3.js"></script>
+<script src="captions-studio.js"></script>
+<script src="vendor/subtle/subtle.js"></script>
+<script src="subtle-fx.js"></script>
+<script src="kit.js"></script>
+<script src="kit-fx.js"></script>
+<script src="reelstudio.js"></script>
+<script src="director.js"></script>
+<script src="templates.js"></script><script src="plain.js"></script>
+<script>
+/* Headless renderer used by render.py — same engine and effect packs as the editor, so a recipe renders exactly as it previews. */
+let engine, seg, segReady = null, lastMask = null, maskCanvas, assetCache = {}, SEGFX = null;
+async function bitmap(url) { const r = await fetch(url); if (!r.ok) throw new Error('missing ' + url); return await createImageBitmap(await r.blob()); }
+const R = () => window.Reelsmith;
+/* effects that use the person cut-out or the face (same test as the editor) */
+function segFx() { if (SEGFX) return SEGFX; const F = R().FX; SEGFX = new Set(Object.keys(F).filter(k => { const d = F[k]; return !!d.mask || Object.values(d).some(v => typeof v === 'function' && /needPerson|\.head\b|headCam|env\.mask|\bmask\b/.test(v.toString())); })); return SEGFX; }
+/* caption engines only need the person for their behind-you styles */
+const CAP_BEHIND = new Set(['rise', 'numeral', 'giant', 'stack', 'magazine', 'duo', 'impact', 'split', 'editorial']);
+const SEG_IF = {
+  'caption-studio': p => !!p.behind && CAP_BEHIND.has(p.style || 'magazine'),
+  'subtle-captions': p => p.behind !== false && (!window.Subtle || !Subtle.isBehind || Subtle.isBehind(p.style || 'cover')),
+};
+function pv(f) { const d = R().FX[f.type], o = {}; for (const [k, q] of Object.entries((d && d.params) || {})) o[k] = q.def; return Object.assign(o, f.params || {}); }
+function needSeg(t) { const S = segFx(); return engine.project.fx.some(f => S.has(f.type) && t >= f.start - .6 && t <= f.end + .2 && (!SEG_IF[f.type] || SEG_IF[f.type](pv(f)))); }
+function initSeg() {
+  if (segReady) return segReady;
+  seg = new SelfieSegmentation({ locateFile: f => 'vendor/seg/' + ({ 'selfie_segmentation.binarypb': 'graph.png', 'selfie_segmentation.tflite': 'model.png', 'selfie_segmentation_solution_simd_wasm_bin.data': 'simd-data.txt' }[f] || f) });
+  seg.setOptions({ modelSelection: 0, selfieMode: false });
+  seg.onResults(r => { lastMask = r.segmentationMask; });
+  return (segReady = seg.initialize().then(() => true, e => { console.error('person cut-out unavailable: ' + (e && e.message || e)); return false; }));
+}
+let fontsReady = null;
+function expand(project) {
+  if (project.preset && R().PRESETS[project.preset]) project.fx = R().PRESETS[project.preset].build(project.words, project.duration).concat(project.fx || []);
+  if (project.template) { const t = R().applyTemplate(project.template, project.words, project.duration, project.cuts || [], { name: project.name }); project.fx = t.fx.concat(project.fx || []); if (t.accent && !project.accentSet) project.accent = t.accent; }
+  return project;
+}
+window.boot = async (project) => {
+  if (!fontsReady) fontsReady = (async () => { await R().loadFonts('vendor/fonts/'); if (window.ReelKit) await ReelKit.loadFonts(''); })();
+  await fontsReady;
+  const sz = project.w && project.h ? [project.w, project.h] : project.aspect === 'custom' && project.size ? project.size : R().ASPECTS[project.aspect] || [1080, 1920];
+  R().setSize(sz[0], sz[1]);
+  const cv = document.getElementById('c'); cv.width = sz[0]; cv.height = sz[1];
+  if (!engine) engine = new (R().Engine)(cv);
+  engine.setProject(expand(project));
+  const wantSeg = engine.project.fx.some(f => segFx().has(f.type) && (!SEG_IF[f.type] || SEG_IF[f.type](pv(f))));
+  if (wantSeg && !project.nativeMasks) await initSeg();   // render.py usually supplies the masks itself
+  return { fx: engine.project.fx, accent: engine.project.accent, seg: wantSeg };
+};
+/* one frame: t (seconds), url of the source frame, asset frames {id: url}, fmt 'jpeg'|'png' */
+/* which of these times need the person cut-out (render.py computes those masks natively when it can) */
+window.segPlan = (times) => times.map(t => needSeg(t));
+window.frame = async (t, url, assetFrames, fmt, maskUrl) => {
+  const img = await bitmap(url);
+  let mask = null;
+  if (maskUrl) {
+    const mb = await bitmap(maskUrl);
+    if (!maskCanvas || maskCanvas.width !== img.width || maskCanvas.height !== img.height) maskCanvas = new OffscreenCanvas(img.width, img.height);
+    const m = maskCanvas.getContext('2d'); m.globalCompositeOperation = 'copy'; m.imageSmoothingQuality = 'high'; m.drawImage(mb, 0, 0, img.width, img.height); mb.close(); mask = maskCanvas;
+  } else if (needSeg(t) && await initSeg()) {
+    try { await seg.send({ image: img }); } catch (e) {}
+    if (lastMask) {
+      if (!maskCanvas || maskCanvas.width !== img.width || maskCanvas.height !== img.height) maskCanvas = new OffscreenCanvas(img.width, img.height);
+      const m = maskCanvas.getContext('2d'); m.globalCompositeOperation = 'copy'; m.drawImage(lastMask, 0, 0, img.width, img.height); mask = maskCanvas;
+    }
+  }
+  const assets = {}, used = new Set(Object.values(assetFrames || {}));
+  for (const u of Object.keys(assetCache)) if (!used.has(u)) { assetCache[u].close(); delete assetCache[u]; }
+  for (const [id, u] of Object.entries(assetFrames || {})) { if (!assetCache[u]) assetCache[u] = await bitmap(u); assets[id] = assetCache[u]; }
+  if (R().subtlePrepare) await R().subtlePrepare(engine, t);
+  engine.render(t, img, mask, (id) => assets[id] || null);
+  if (engine.pendingAsync && R().subtlePrepare) { await R().subtlePrepare(engine, t); engine.render(t, img, mask, (id) => assets[id] || null); }
+  img.close();
+  const c = document.getElementById('c');
+  return fmt === 'png' ? c.toDataURL('image/png').split(',')[1] : c.toDataURL('image/jpeg', .95).split(',')[1];
+};
+</script>
+</body></html>

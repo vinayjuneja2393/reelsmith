@@ -1,0 +1,2 @@
+MediaPipe Tasks Vision 0.10.21 (Apache-2.0, Google) and the selfie_multiclass_256x256 model (Apache-2.0).
+multiclass.png is the .tflite model file, renamed so static hosts serve it.

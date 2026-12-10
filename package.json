@@ -1,0 +1,31 @@
+{
+  "name": "reelsmith-mcp",
+  "version": "1.0.0",
+  "description": "Reelsmith MCP server: edit talking-head videos into Instagram reels from Claude Desktop, Claude Code, Cursor and other MCP apps.",
+  "bin": {
+    "reelsmith-mcp": "plugins/reelsmith/mcp/server.js"
+  },
+  "files": [
+    "plugins/reelsmith/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "author": "Vinay Juneja",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vinayjuneja2393/reelsmith.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "video",
+    "reels",
+    "instagram",
+    "captions"
+  ]
+}

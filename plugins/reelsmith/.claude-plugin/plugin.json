@@ -1,0 +1,20 @@
+{
+  "name": "reelsmith",
+  "version": "1.0.0",
+  "description": "Edit talking-head videos into finished Instagram reels: 251 effects, 78 caption styles, 72 stickers, 21 transitions, 29 templates, 169 sound effects. Describe it in plain words (\"bold yellow captions, whoosh on every zoom\").",
+  "author": {
+    "name": "Vinay Juneja",
+    "url": "https://x.com/vinayjunejaa"
+  },
+  "homepage": "https://github.com/vinayjuneja2393/reelsmith",
+  "repository": "https://github.com/vinayjuneja2393/reelsmith",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "reels",
+    "instagram",
+    "captions",
+    "editing",
+    "ffmpeg"
+  ]
+}

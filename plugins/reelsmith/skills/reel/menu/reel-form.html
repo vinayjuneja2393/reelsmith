@@ -1,0 +1,117 @@
+<h2 class="sr-only">Reel options menu: pick a look, captions, add-ons, edit and sound options, pace, format, and the exact words to put on screen.</h2>
+<form class="elicit">
+  <div class="elicit-header">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11.586 2a1.5 1.5 0 0 1 1.06.44l2.914 2.914a1.5 1.5 0 0 1 .44 1.06V16.5a1.5 1.5 0 0 1-1.5 1.5h-9a1.5 1.5 0 0 1-1.492-1.347L4 16.5v-13A1.5 1.5 0 0 1 5.5 2zM5.5 3a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V7h-2.5A1.5 1.5 0 0 1 11 5.5V3zm7.04 10.304a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696m0-4a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696M12 5.5a.5.5 0 0 0 .5.5h2.293L12 3.207z"/></svg>
+    <span>Reel details</span>
+  </div>
+  <div class="elicit-body">
+    <div class="elicit-group">
+      <label class="elicit-question">Which video should I edit?</label>
+      <div class="elicit-files" data-name="video">
+        <label class="elicit-dropzone">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 13a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-2a.5.5 0 0 1 1 0v2a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 1 .5-.5M10 3a.5.5 0 0 1 .374.168l4 4.5.059.082a.5.5 0 0 1-.732.65l-.075-.068L10.5 4.814V13.5a.5.5 0 0 1-1 0V4.814L6.374 8.332a.5.5 0 0 1-.748-.664l4-4.5.08-.071A.5.5 0 0 1 10 3"/></svg>
+          <span>Choose file</span>
+          <input type="file" multiple>
+        </label>
+      </div>
+      <textarea class="elicit-textarea" data-name="video_text" placeholder="or say where it is, like Downloads/take3.mp4"></textarea>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">What look should the reel have?</label>
+      <div class="elicit-pills" data-name="look" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="viral-talking-head" style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:180px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><i class="ti ti-flame" style="font-size:20px" aria-hidden="true"></i><span><span style="font-size:13px; font-weight:500">Bold captions, fast zooms</span><br><span style="font-size:11px; color:var(--text-muted)">Word stack hook, big captions, quick zooms</span></span></button>
+        <button type="button" class="elicit-pill" data-value="claude-signature" style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:180px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><i class="ti ti-signature" style="font-size:20px" aria-hidden="true"></i><span><span style="font-size:13px; font-weight:500">Big wow effects reel</span><br><span style="font-size:11px; color:var(--text-muted)">You made of code, banknote, dust</span></span></button>
+        <button type="button" class="elicit-pill" data-value="clean-creator" style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:180px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><i class="ti ti-sparkles" style="font-size:20px" aria-hidden="true"></i><span><span style="font-size:13px; font-weight:500">Clean &amp; warm</span><br><span style="font-size:11px; color:var(--text-muted)">Minimal, premium, calm</span></span></button>
+        <button type="button" class="elicit-pill" data-value="luxury" style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:180px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><i class="ti ti-diamond" style="font-size:20px" aria-hidden="true"></i><span><span style="font-size:13px; font-weight:500">Luxury gold</span><br><span style="font-size:11px; color:var(--text-muted)">Elegant italic, slow, rich</span></span></button>
+        <button type="button" class="elicit-pill" data-value="hype-edit" style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:180px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><i class="ti ti-bolt" style="font-size:20px" aria-hidden="true"></i><span><span style="font-size:13px; font-weight:500">Hype, fast &amp; loud</span><br><span style="font-size:11px; color:var(--text-muted)">Fast, flashes, high energy</span></span></button>
+        <button type="button" class="elicit-pill" data-value="pick pieces myself" style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:180px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><i class="ti ti-adjustments" style="font-size:20px" aria-hidden="true"></i><span><span style="font-size:13px; font-weight:500">I'll pick the pieces</span><br><span style="font-size:11px; color:var(--text-muted)">Use my choices below</span></span></button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Other look</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="look" placeholder="Podcast clip, storytime, newsroom, comic pop…" hidden>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">Which captions?</label>
+      <div class="elicit-pills" data-name="captions" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="huge bold yellow words (pop-captions hormozi)" style="width:118px; border-radius:12px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><svg width="48" height="36" viewBox="0 0 48 36" fill="currentColor"><rect x="6" y="14" width="16" height="8" rx="1"/><rect x="25" y="14" width="17" height="8" rx="1" opacity="0.4"/></svg><span style="font-size:13px; font-weight:500">Huge bold yellow words</span></button>
+        <button type="button" class="elicit-pill" data-value="magazine mixed fonts (caption-studio magazine)" style="width:118px; border-radius:12px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><svg width="48" height="36" viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="10" x2="36" y2="10"/><path d="M14 22c3-5 7-5 9 0s6 5 9 0" /><line x1="16" y1="29" x2="32" y2="29"/></svg><span style="font-size:13px; font-weight:500">Magazine mixed fonts</span></button>
+        <button type="button" class="elicit-pill" data-value="big word rises behind you (caption-studio rise, behind)" style="width:118px; border-radius:12px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><svg width="48" height="36" viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="8" width="40" height="12" rx="1" opacity="0.5"/><circle cx="24" cy="14" r="5"/><path d="M15 34c1-7 5-10 9-10s8 3 9 10"/></svg><span style="font-size:13px; font-weight:500">Big word rises behind you</span></button>
+        <button type="button" class="elicit-pill" data-value="soft premium lowercase (subtle-captions quiet)" style="width:118px; border-radius:12px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><svg width="48" height="36" viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="10" y1="24" x2="38" y2="24"/><line x1="16" y1="29" x2="32" y2="29"/></svg><span style="font-size:13px; font-weight:500">Soft premium lowercase</span></button>
+        <button type="button" class="elicit-pill" data-value="karaoke colour fill (pop-captions karaoke)" style="width:118px; border-radius:12px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04)"><svg width="48" height="36" viewBox="0 0 48 36" fill="currentColor"><rect x="6" y="14" width="11" height="8" rx="1"/><rect x="19" y="14" width="11" height="8" rx="1" opacity="0.4"/><rect x="32" y="14" width="10" height="8" rx="1" opacity="0.4"/></svg><span style="font-size:13px; font-weight:500">Karaoke colour fill</span></button>
+        <button type="button" class="elicit-pill" data-value="no captions">No captions</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Other style</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="captions" placeholder="A style name or gallery number, like subtle 21" hidden>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">What else should I add?</label>
+      <div class="elicit-pills" data-name="add_ons" data-multi="true">
+        <button type="button" class="elicit-pill" data-value="title presets behind me">Titles behind me</button>
+        <button type="button" class="elicit-pill" data-value="instagram stickers">Instagram stickers</button>
+        <button type="button" class="elicit-pill" data-value="transitions on cuts">Transitions on cuts</button>
+        <button type="button" class="elicit-pill" data-value="quick zoom-ins">Quick zoom-ins</button>
+        <button type="button" class="elicit-pill" data-value="colour filters">Colour filters</button>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">Sound effects?</label>
+      <div class="elicit-pills" data-name="sound_effects" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="no sound effects">No sounds</button>
+        <button type="button" class="elicit-pill" data-value="sounds on every effect">On every effect</button>
+        <button type="button" class="elicit-pill" data-value="sounds only on zooms and cuts">Only zooms and cuts</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Specific sounds</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="sound_effects" placeholder="Like: camera click on the freeze, boom when I say money" hidden>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">How should I edit and clean it up?</label>
+      <div class="elicit-pills" data-name="edit" data-multi="true">
+        <button type="button" class="elicit-pill" data-value="cut pauses">Cut pauses</button>
+        <button type="button" class="elicit-pill" data-value="remove ums and retakes">Remove ums and retakes</button>
+        <button type="button" class="elicit-pill" data-value="clean up my voice">Clean up my voice</button>
+        <button type="button" class="elicit-pill" data-value="add background music">Add background music</button>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">How fast should it feel?</label>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span style="font-size:13px; color:var(--text-secondary);">Calm</span>
+        <input type="range" data-name="pace" min="1" max="5" step="1" value="3" style="flex:1;">
+        <span style="font-size:13px; color:var(--text-secondary);">Punchy</span>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">Which format and quality?</label>
+      <div class="elicit-pills" data-name="format" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="9:16 reel">9:16 Reel</button>
+        <button type="button" class="elicit-pill" data-value="4:5 feed post">4:5 Feed</button>
+        <button type="button" class="elicit-pill" data-value="1:1 square">1:1 Square</button>
+      </div>
+      <div class="elicit-pills" data-name="quality" data-multi="false" style="margin-top:8px;">
+        <button type="button" class="elicit-pill" data-value="1080p">1080p, fastest</button>
+        <button type="button" class="elicit-pill" data-value="1440p">1440p</button>
+        <button type="button" class="elicit-pill" data-value="4K">4K, slowest</button>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">Want to browse every style first?</label>
+      <div class="elicit-pills" data-name="show_galleries" data-multi="true">
+        <button type="button" class="elicit-pill" data-value="captions gallery">66 caption styles</button>
+        <button type="button" class="elicit-pill" data-value="presets gallery">83 presets</button>
+        <button type="button" class="elicit-pill" data-value="stickers gallery">72 stickers</button>
+        <button type="button" class="elicit-pill" data-value="transitions gallery">21 transitions</button>
+      </div>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">What should appear on screen word for word?</label>
+      <textarea class="elicit-textarea" data-name="exact_text" placeholder="Title on 'three days': Built my site in 3 days / Poll: Framer or Webflow?"></textarea>
+    </div>
+    <div class="elicit-group">
+      <label class="elicit-question">Anything else I should know?</label>
+      <textarea class="elicit-textarea" data-name="notes" placeholder="Keep it under 30 seconds, end on my CTA"></textarea>
+    </div>
+  </div>
+  <div class="elicit-footer">
+    <button type="button" class="elicit-skip">Skip</button>
+    <button type="button" class="elicit-submit">Continue</button>
+  </div>
+</form>

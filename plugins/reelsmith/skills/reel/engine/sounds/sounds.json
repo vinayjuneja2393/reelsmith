@@ -1,0 +1,1185 @@
+[
+{
+"name": "Camera click",
+"category": "Camera",
+"file": "Camera/Camera click.mp3",
+"seconds": 1.83,
+"from": "Click.wav"
+},
+{
+"name": "Camera shutter",
+"category": "Camera",
+"file": "Camera/Camera shutter.mp3",
+"seconds": 0.57,
+"from": "-camera-shutter.wav"
+},
+{
+"name": "Camera shutter 2",
+"category": "Camera",
+"file": "Camera/Camera shutter 2.mp3",
+"seconds": 0.73,
+"from": "camera-shutter-sound-effect.wav"
+},
+{
+"name": "Camera snap",
+"category": "Camera",
+"file": "Camera/Camera snap.mp3",
+"seconds": 0.44,
+"from": "camera-13695.mp3"
+},
+{
+"name": "Flash shot",
+"category": "Camera",
+"file": "Camera/Flash shot.mp3",
+"seconds": 1.07,
+"from": "camera shot flash 2.wav"
+},
+{
+"name": "Flash shot 2",
+"category": "Camera",
+"file": "Camera/Flash shot 2.mp3",
+"seconds": 0.76,
+"from": "camera shot flash 4.wav"
+},
+{
+"name": "Quick shutter",
+"category": "Camera",
+"file": "Camera/Quick shutter.mp3",
+"seconds": 0.37,
+"from": "camera-shutter-6305.mp3"
+},
+{
+"name": "Shutter click",
+"category": "Camera",
+"file": "Camera/Shutter click.mp3",
+"seconds": 0.76,
+"from": "Shutter Click sound effect no copyright.mp3"
+},
+{
+"name": "Shutter click 2",
+"category": "Camera",
+"file": "Camera/Shutter click 2.mp3",
+"seconds": 0.73,
+"from": "Shutter Click sound effect (no copyright ).mp3"
+},
+{
+"name": "Snap click",
+"category": "Camera",
+"file": "Camera/Snap click.mp3",
+"seconds": 1.18,
+"from": "click sound by 90 Creators.mp3"
+},
+{
+"name": "Click",
+"category": "Click",
+"file": "Click/Click.mp3",
+"seconds": 0.81,
+"from": "Click - Sound Effect (HD).mp3"
+},
+{
+"name": "Click 2",
+"category": "Click",
+"file": "Click/Click 2.mp3",
+"seconds": 0.42,
+"from": "rm click (2).wav"
+},
+{
+"name": "Click 3",
+"category": "Click",
+"file": "Click/Click 3.mp3",
+"seconds": 0.55,
+"from": "rm click (3).wav"
+},
+{
+"name": "Key press",
+"category": "Click",
+"file": "Click/Key press.mp3",
+"seconds": 0.37,
+"from": "keyboard press.mp3"
+},
+{
+"name": "Menu select",
+"category": "Click",
+"file": "Click/Menu select.mp3",
+"seconds": 1.57,
+"from": "Game Menu Select Sound Effect.mp3"
+},
+{
+"name": "Metal click",
+"category": "Click",
+"file": "Click/Metal click.mp3",
+"seconds": 0.91,
+"from": "mixkit-gun-metal-click-1121.wav"
+},
+{
+"name": "Mouse click",
+"category": "Click",
+"file": "Click/Mouse click.mp3",
+"seconds": 0.39,
+"from": "Mouse click 2.mp3"
+},
+{
+"name": "Mouse click 2",
+"category": "Click",
+"file": "Click/Mouse click 2.mp3",
+"seconds": 0.31,
+"from": "Mouse Click.mp3"
+},
+{
+"name": "Mouse click 3",
+"category": "Click",
+"file": "Click/Mouse click 3.mp3",
+"seconds": 2.04,
+"from": "Mouse Click Sound Effect.mp3"
+},
+{
+"name": "Mouse click 4",
+"category": "Click",
+"file": "Click/Mouse click 4.mp3",
+"seconds": 1.02,
+"from": "mouse-click-153941.mp3"
+},
+{
+"name": "Switch click",
+"category": "Click",
+"file": "Click/Switch click.mp3",
+"seconds": 1.07,
+"from": "13 Restart Switch.wav"
+},
+{
+"name": "Trigger click",
+"category": "Click",
+"file": "Click/Trigger click.mp3",
+"seconds": 0.81,
+"from": "mixkit-gun-click-1123.wav"
+},
+{
+"name": "Clock ticking",
+"category": "Clock",
+"file": "Clock/Clock ticking.mp3",
+"seconds": 8.05,
+"from": "Clock Ticking Sound Effect(MP3_160K).mp3"
+},
+{
+"name": "Clock ticking 2",
+"category": "Clock",
+"file": "Clock/Clock ticking 2.mp3",
+"seconds": 8.05,
+"from": "Clock Ticking Sound Effect.mp3"
+},
+{
+"name": "Fast ticking",
+"category": "Clock",
+"file": "Clock/Fast ticking.mp3",
+"seconds": 8.05,
+"from": "Clock ticking fast.mp3"
+},
+{
+"name": "Slow tick",
+"category": "Clock",
+"file": "Clock/Slow tick.mp3",
+"seconds": 8.05,
+"from": "Clock Tick.mp3"
+},
+{
+"name": "Bell chime",
+"category": "Ding & win",
+"file": "Ding & win/Bell chime.mp3",
+"seconds": 2.48,
+"from": "arrow sounds.mp3"
+},
+{
+"name": "Boxing bell",
+"category": "Ding & win",
+"file": "Ding & win/Boxing bell.mp3",
+"seconds": 4.05,
+"from": "NO COPYRIGHT BOXING BELL SOUND EFFECT.mp3"
+},
+{
+"name": "Correct",
+"category": "Ding & win",
+"file": "Ding & win/Correct.mp3",
+"seconds": 1.41,
+"from": "correct sfx.mp3"
+},
+{
+"name": "Ding",
+"category": "Ding & win",
+"file": "Ding & win/Ding.mp3",
+"seconds": 0.55,
+"from": "Ding.mp3"
+},
+{
+"name": "Ding 2",
+"category": "Ding & win",
+"file": "Ding & win/Ding 2.mp3",
+"seconds": 2.59,
+"from": "Ding Sound Effect.mp3"
+},
+{
+"name": "Good idea",
+"category": "Ding & win",
+"file": "Ding & win/Good idea.mp3",
+"seconds": 3.45,
+"from": "good-idea.mp3"
+},
+{
+"name": "Idea chime",
+"category": "Ding & win",
+"file": "Ding & win/Idea chime.mp3",
+"seconds": 4.05,
+"from": "Mountain Audio - New Idea Notification.mp3"
+},
+{
+"name": "Party horn",
+"category": "Ding & win",
+"file": "Ding & win/Party horn.mp3",
+"seconds": 0.94,
+"from": "party horn.mp3"
+},
+{
+"name": "Quick win",
+"category": "Ding & win",
+"file": "Ding & win/Quick win.mp3",
+"seconds": 1.91,
+"from": "quick-win.mp3"
+},
+{
+"name": "Blow",
+"category": "Funny",
+"file": "Funny/Blow.mp3",
+"seconds": 0.37,
+"from": "mixkit-person-blows-2660.wav"
+},
+{
+"name": "Boing",
+"category": "Funny",
+"file": "Funny/Boing.mp3",
+"seconds": 4.05,
+"from": "Goofy 1 ,2 and 3 .mp3"
+},
+{
+"name": "Censor beep",
+"category": "Funny",
+"file": "Funny/Censor beep.mp3",
+"seconds": 1.54,
+"from": "censorship .mp3"
+},
+{
+"name": "Censor beep 2",
+"category": "Funny",
+"file": "Funny/Censor beep 2.mp3",
+"seconds": 0.55,
+"from": "Censor beep sound effect.mp3"
+},
+{
+"name": "Dog bark",
+"category": "Funny",
+"file": "Funny/Dog bark.mp3",
+"seconds": 1.65,
+"from": "mixkit-dog-barking-twice-1.wav"
+},
+{
+"name": "Fart",
+"category": "Funny",
+"file": "Funny/Fart.mp3",
+"seconds": 1.15,
+"from": "CARTOON FART.wav"
+},
+{
+"name": "Fart 2",
+"category": "Funny",
+"file": "Funny/Fart 2.mp3",
+"seconds": 0.37,
+"from": "fart.mp3"
+},
+{
+"name": "Fart 3",
+"category": "Funny",
+"file": "Funny/Fart 3.mp3",
+"seconds": 1.44,
+"from": "mixkit-cartoon-strong-fart-3050.wav"
+},
+{
+"name": "Splat",
+"category": "Funny",
+"file": "Funny/Splat.mp3",
+"seconds": 1.04,
+"from": "Cartoon Splat.wav"
+},
+{
+"name": "Toy whistle",
+"category": "Funny",
+"file": "Funny/Toy whistle.mp3",
+"seconds": 1.15,
+"from": "mixkit-cartoon-toy-whistle-616.wav"
+},
+{
+"name": "Connect",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Connect.mp3",
+"seconds": 3.03,
+"from": "16 Network Connect.wav"
+},
+{
+"name": "Data erased",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Data erased.mp3",
+"seconds": 2.04,
+"from": "04 Erased Data.wav"
+},
+{
+"name": "Data transfer",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Data transfer.mp3",
+"seconds": 2.04,
+"from": "09 Data Transfer.wav"
+},
+{
+"name": "Dial-up",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Dial-up.mp3",
+"seconds": 3.55,
+"from": "02 Dial-up.wav"
+},
+{
+"name": "Digital count",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Digital count.mp3",
+"seconds": 4.05,
+"from": "Digital counting.mp3"
+},
+{
+"name": "Digits 1",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Digits 1.mp3",
+"seconds": 3.45,
+"from": "Display Digits 1.wav"
+},
+{
+"name": "Digits 2",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Digits 2.mp3",
+"seconds": 3.6,
+"from": "Display Digits 2.wav"
+},
+{
+"name": "Digits 3",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Digits 3.mp3",
+"seconds": 3.5,
+"from": "Display Digits 3.wav"
+},
+{
+"name": "Digits 4",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Digits 4.mp3",
+"seconds": 3.58,
+"from": "Display Digits 4.wav"
+},
+{
+"name": "Disc read",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Disc read.mp3",
+"seconds": 1.96,
+"from": "14 Disc Read.wav"
+},
+{
+"name": "Disconnect",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Disconnect.mp3",
+"seconds": 3.55,
+"from": "17 Disconnected.wav"
+},
+{
+"name": "Download",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Download.mp3",
+"seconds": 2.35,
+"from": "19 Download.wav"
+},
+{
+"name": "Glitch",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch.mp3",
+"seconds": 2.35,
+"from": "Glitch Sound Effect.mp3"
+},
+{
+"name": "Glitch 1",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 1.mp3",
+"seconds": 1.04,
+"from": "001.wav"
+},
+{
+"name": "Glitch 10",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 10.mp3",
+"seconds": 1.7,
+"from": "010.wav"
+},
+{
+"name": "Glitch 2",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 2.mp3",
+"seconds": 1.59,
+"from": "002.wav"
+},
+{
+"name": "Glitch 3",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 3.mp3",
+"seconds": 0.94,
+"from": "003.wav"
+},
+{
+"name": "Glitch 4",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 4.mp3",
+"seconds": 1.91,
+"from": "004.wav"
+},
+{
+"name": "Glitch 5",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 5.mp3",
+"seconds": 1.75,
+"from": "005.wav"
+},
+{
+"name": "Glitch 6",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 6.mp3",
+"seconds": 2.38,
+"from": "006.wav"
+},
+{
+"name": "Glitch 7",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 7.mp3",
+"seconds": 1.62,
+"from": "007.wav"
+},
+{
+"name": "Glitch 8",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 8.mp3",
+"seconds": 1.41,
+"from": "008.wav"
+},
+{
+"name": "Glitch 9",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Glitch 9.mp3",
+"seconds": 1.99,
+"from": "009.wav"
+},
+{
+"name": "Line break",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Line break.mp3",
+"seconds": 3.06,
+"from": "07 Line Break.wav"
+},
+{
+"name": "Processing",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Processing.mp3",
+"seconds": 1.75,
+"from": "01 Processing.wav"
+},
+{
+"name": "Radio switch",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Radio switch.mp3",
+"seconds": 2.25,
+"from": "03 RF Switcher.wav"
+},
+{
+"name": "Reboot fail",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Reboot fail.mp3",
+"seconds": 4.05,
+"from": "05 Reboot Failure.wav"
+},
+{
+"name": "Sci-fi key",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Sci-fi key.mp3",
+"seconds": 0.89,
+"from": "futuristic metal keyboard .wav"
+},
+{
+"name": "Static buzz",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Static buzz.mp3",
+"seconds": 4.05,
+"from": "12 Intermodulation.wav"
+},
+{
+"name": "Terminal glitch",
+"category": "Glitch & digital",
+"file": "Glitch & digital/Terminal glitch.mp3",
+"seconds": 4.05,
+"from": "18 Termainal Glitch.wav"
+},
+{
+"name": "Bass drop",
+"category": "Hit & boom",
+"file": "Hit & boom/Bass drop.mp3",
+"seconds": 5.04,
+"from": "Drop Disto Sub 1.wav"
+},
+{
+"name": "Bass drop 2",
+"category": "Hit & boom",
+"file": "Hit & boom/Bass drop 2.mp3",
+"seconds": 4.08,
+"from": "onlymp3.to - bass drop sound effect-H9CWQaMYXiI-192k-1688370057.mp3"
+},
+{
+"name": "Body thud",
+"category": "Hit & boom",
+"file": "Hit & boom/Body thud.mp3",
+"seconds": 1.7,
+"from": "Heavy object Hit and body thud sound effect.mp3"
+},
+{
+"name": "Bone crack",
+"category": "Hit & boom",
+"file": "Hit & boom/Bone crack.mp3",
+"seconds": 1.15,
+"from": "mixkit-bone-breaking-with-echo-2937.wav"
+},
+{
+"name": "Boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Boom.mp3",
+"seconds": 5.04,
+"from": "01 Boom.wav"
+},
+{
+"name": "Boom 2",
+"category": "Hit & boom",
+"file": "Hit & boom/Boom 2.mp3",
+"seconds": 1.18,
+"from": "boom sound effect.mp3"
+},
+{
+"name": "Boom shot",
+"category": "Hit & boom",
+"file": "Hit & boom/Boom shot.mp3",
+"seconds": 5.04,
+"from": "05 Evolve_Boom Shot.wav"
+},
+{
+"name": "Brass boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Brass boom.mp3",
+"seconds": 5.04,
+"from": "03 Evolve_Boom Brass D.wav"
+},
+{
+"name": "Cinematic impact",
+"category": "Hit & boom",
+"file": "Hit & boom/Cinematic impact.mp3",
+"seconds": 5.04,
+"from": "mixkit-big-cinematic-impact-788.mp3"
+},
+{
+"name": "Dark drop",
+"category": "Hit & boom",
+"file": "Hit & boom/Dark drop.mp3",
+"seconds": 5.04,
+"from": "10 Dark Drop.wav"
+},
+{
+"name": "Deep boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Deep boom.mp3",
+"seconds": 5.04,
+"from": "02 Deep.wav"
+},
+{
+"name": "Drum hit",
+"category": "Hit & boom",
+"file": "Hit & boom/Drum hit.mp3",
+"seconds": 4.78,
+"from": "06 Drum Roll.wav"
+},
+{
+"name": "Glass hit",
+"category": "Hit & boom",
+"file": "Hit & boom/Glass hit.mp3",
+"seconds": 4.75,
+"from": "mixkit-cinematic-glass-hit-suspense-677.wav"
+},
+{
+"name": "Grand hit",
+"category": "Hit & boom",
+"file": "Hit & boom/Grand hit.mp3",
+"seconds": 5.04,
+"from": "03 Grand Hit A.wav"
+},
+{
+"name": "Grand hit 2",
+"category": "Hit & boom",
+"file": "Hit & boom/Grand hit 2.mp3",
+"seconds": 5.04,
+"from": "04 Grand Hit B.wav.wav"
+},
+{
+"name": "Hit",
+"category": "Hit & boom",
+"file": "Hit & boom/Hit.mp3",
+"seconds": 5.04,
+"from": "Hit 1.mp3"
+},
+{
+"name": "Impact",
+"category": "Hit & boom",
+"file": "Hit & boom/Impact.mp3",
+"seconds": 5.04,
+"from": "05 Impact.wav"
+},
+{
+"name": "Low quick hit",
+"category": "Hit & boom",
+"file": "Hit & boom/Low quick hit.mp3",
+"seconds": 3.87,
+"from": "11 Low Quick.wav"
+},
+{
+"name": "Metal boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Metal boom.mp3",
+"seconds": 5.04,
+"from": "06 Evolve_Boom Hint of Metal.wav"
+},
+{
+"name": "Metal slam",
+"category": "Hit & boom",
+"file": "Hit & boom/Metal slam.mp3",
+"seconds": 5.04,
+"from": "13 Metal Slam.wav"
+},
+{
+"name": "Punch",
+"category": "Hit & boom",
+"file": "Hit & boom/Punch.mp3",
+"seconds": 0.78,
+"from": "punch.mp3"
+},
+{
+"name": "Space boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Space boom.mp3",
+"seconds": 5.04,
+"from": "11 Universe Boom A.wav"
+},
+{
+"name": "Space boom 2",
+"category": "Hit & boom",
+"file": "Hit & boom/Space boom 2.mp3",
+"seconds": 5.04,
+"from": "12 Universe Boom B.wav"
+},
+{
+"name": "Space impact",
+"category": "Hit & boom",
+"file": "Hit & boom/Space impact.mp3",
+"seconds": 4.94,
+"from": "mixkit-space-impact-774.wav"
+},
+{
+"name": "Struck down",
+"category": "Hit & boom",
+"file": "Hit & boom/Struck down.mp3",
+"seconds": 3.55,
+"from": "09 Struck Down.wav"
+},
+{
+"name": "Sub boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Sub boom.mp3",
+"seconds": 5.04,
+"from": "07 Subsonic A.wav"
+},
+{
+"name": "Sub boom 2",
+"category": "Hit & boom",
+"file": "Hit & boom/Sub boom 2.mp3",
+"seconds": 5.04,
+"from": "08 Subsonic B.wav.wav"
+},
+{
+"name": "Trailer boom",
+"category": "Hit & boom",
+"file": "Hit & boom/Trailer boom.mp3",
+"seconds": 5.04,
+"from": "boom-geomorphism-cinematic-trailer-sound-effects-123876.mp3"
+},
+{
+"name": "Access denied",
+"category": "Message",
+"file": "Message/Access denied.mp3",
+"seconds": 3.03,
+"from": "10 Access Denied.wav"
+},
+{
+"name": "Access granted",
+"category": "Message",
+"file": "Message/Access granted.mp3",
+"seconds": 2.06,
+"from": "11 Access Granted.wav"
+},
+{
+"name": "Message",
+"category": "Message",
+"file": "Message/Message.mp3",
+"seconds": 0.94,
+"from": "Message sound.mp3"
+},
+{
+"name": "Cash register",
+"category": "Money",
+"file": "Money/Cash register.mp3",
+"seconds": 2.72,
+"from": "Cash Register.mp3"
+},
+{
+"name": "Cash register 2",
+"category": "Money",
+"file": "Money/Cash register 2.mp3",
+"seconds": 2.17,
+"from": "Cash Register sounds effects No Copyright free use.mp3"
+},
+{
+"name": "Cash ting",
+"category": "Money",
+"file": "Money/Cash ting.mp3",
+"seconds": 1.36,
+"from": "cash ting.mp3"
+},
+{
+"name": "Ka-ching",
+"category": "Money",
+"file": "Money/Ka-ching.mp3",
+"seconds": 2.72,
+"from": "Cash Register (Kaching) - Sound Effect (HD).mp3"
+},
+{
+"name": "Money counter",
+"category": "Money",
+"file": "Money/Money counter.mp3",
+"seconds": 4.05,
+"from": "Racks.wav"
+},
+{
+"name": "Purchase ping",
+"category": "Money",
+"file": "Money/Purchase ping.mp3",
+"seconds": 2.72,
+"from": "cash-register-purchase-87313.mp3"
+},
+{
+"name": "Projector whirr",
+"category": "Other",
+"file": "Other/Projector whirr.mp3",
+"seconds": 4.05,
+"from": "projector-spinning-1444.wav"
+},
+{
+"name": "Page flip",
+"category": "Paper",
+"file": "Paper/Page flip.mp3",
+"seconds": 1.54,
+"from": "Paper Flip Sound Effect.mp3"
+},
+{
+"name": "Paper crumple",
+"category": "Paper",
+"file": "Paper/Paper crumple.mp3",
+"seconds": 2.09,
+"from": "crumpled paper sound fx.mp3"
+},
+{
+"name": "Paper rip",
+"category": "Paper",
+"file": "Paper/Paper rip.mp3",
+"seconds": 0.65,
+"from": "Paper Ripping.mp3"
+},
+{
+"name": "Paper rustle",
+"category": "Paper",
+"file": "Paper/Paper rustle.mp3",
+"seconds": 4.05,
+"from": "Paper Sound Effects.mp3"
+},
+{
+"name": "Paper slide",
+"category": "Paper",
+"file": "Paper/Paper slide.mp3",
+"seconds": 1.1,
+"from": "Paper Slide 03.wav"
+},
+{
+"name": "Bloop",
+"category": "Pop",
+"file": "Pop/Bloop.mp3",
+"seconds": 1.36,
+"from": "Bloop Cartoon Sound Effect (MP3_160K) (1).mp3"
+},
+{
+"name": "Cork pop",
+"category": "Pop",
+"file": "Pop/Cork pop.mp3",
+"seconds": 0.73,
+"from": "bottle cork.mp3"
+},
+{
+"name": "Hard pop",
+"category": "Pop",
+"file": "Pop/Hard pop.mp3",
+"seconds": 1.2,
+"from": "mixkit-hard-pop-click-2364.wav"
+},
+{
+"name": "Pop",
+"category": "Pop",
+"file": "Pop/Pop.mp3",
+"seconds": 1.2,
+"from": "Pop.mp3"
+},
+{
+"name": "Pop 2",
+"category": "Pop",
+"file": "Pop/Pop 2.mp3",
+"seconds": 0.73,
+"from": "Pop 1.mp3"
+},
+{
+"name": "Pop 3",
+"category": "Pop",
+"file": "Pop/Pop 3.mp3",
+"seconds": 1.1,
+"from": "Pop sound effect.mp3"
+},
+{
+"name": "Suction pop",
+"category": "Pop",
+"file": "Pop/Suction pop.mp3",
+"seconds": 0.57,
+"from": "ES_Suction Pop 5 - SFX Producer.mp3"
+},
+{
+"name": "Applause",
+"category": "Reaction",
+"file": "Reaction/Applause.mp3",
+"seconds": 6.03,
+"from": "Applause.wav"
+},
+{
+"name": "Aww",
+"category": "Reaction",
+"file": "Reaction/Aww.mp3",
+"seconds": 1.7,
+"from": "awww.mp3"
+},
+{
+"name": "Crowd gasp",
+"category": "Reaction",
+"file": "Reaction/Crowd gasp.mp3",
+"seconds": 1.44,
+"from": "crowd shocked.mp3"
+},
+{
+"name": "Hmm",
+"category": "Reaction",
+"file": "Reaction/Hmm.mp3",
+"seconds": 0.78,
+"from": "hmmm.mp3"
+},
+{
+"name": "Kids yay",
+"category": "Reaction",
+"file": "Reaction/Kids yay.mp3",
+"seconds": 4.75,
+"from": "kids yeyy.mp3"
+},
+{
+"name": "Build-up",
+"category": "Riser",
+"file": "Riser/Build-up.mp3",
+"seconds": 1.7,
+"from": "BUILD-UP.mp3"
+},
+{
+"name": "Power up",
+"category": "Riser",
+"file": "Riser/Power up.mp3",
+"seconds": 2.82,
+"from": "mixkit-electricity-static-power-up-2600.wav"
+},
+{
+"name": "Rising notes",
+"category": "Riser",
+"file": "Riser/Rising notes.mp3",
+"seconds": 3.97,
+"from": "Ascending sound effect.mp3"
+},
+{
+"name": "Robot drum riser",
+"category": "Riser",
+"file": "Riser/Robot drum riser.mp3",
+"seconds": 5.04,
+"from": "10 Evolve_Riser Robo Drums.wav"
+},
+{
+"name": "Suction riser",
+"category": "Riser",
+"file": "Riser/Suction riser.mp3",
+"seconds": 2.3,
+"from": "ES_Riser Suction 5 - SFX Producer.mp3"
+},
+{
+"name": "Fast hacker typing",
+"category": "Typing",
+"file": "Typing/Fast hacker typing.mp3",
+"seconds": 6.03,
+"from": "Hacking Sound Effect .MP3 (MOST VIEWED VIDEO).mp3"
+},
+{
+"name": "Keyboard typing",
+"category": "Typing",
+"file": "Typing/Keyboard typing.mp3",
+"seconds": 6.03,
+"from": "keyboard-typing-5997.mp3"
+},
+{
+"name": "Arrow whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Arrow whoosh.mp3",
+"seconds": 1.04,
+"from": "mixkit-arrow-whoosh-1491.wav"
+},
+{
+"name": "Clean swoosh",
+"category": "Whoosh",
+"file": "Whoosh/Clean swoosh.mp3",
+"seconds": 0.76,
+"from": "clean-fast-swooshaiff-14784.mp3"
+},
+{
+"name": "Close swing whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Close swing whoosh.mp3",
+"seconds": 1.99,
+"from": "Rake Swing Whoosh Close.mp3"
+},
+{
+"name": "Energy whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Energy whoosh.mp3",
+"seconds": 4.05,
+"from": "shot light energy.mp3"
+},
+{
+"name": "Fast whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Fast whoosh.mp3",
+"seconds": 1.83,
+"from": "Fast Whoosh Sound Effect.mp3"
+},
+{
+"name": "Fast whoosh 2",
+"category": "Whoosh",
+"file": "Whoosh/Fast whoosh 2.mp3",
+"seconds": 1.02,
+"from": "fast-whoosh-118248.mp3"
+},
+{
+"name": "Jump swish",
+"category": "Whoosh",
+"file": "Whoosh/Jump swish.mp3",
+"seconds": 0.94,
+"from": "ES_Jump Swish - SFX Producer.mp3"
+},
+{
+"name": "Lens flare swish",
+"category": "Whoosh",
+"file": "Whoosh/Lens flare swish.mp3",
+"seconds": 0.71,
+"from": "Lens flare transition sound effect.mp3"
+},
+{
+"name": "Long whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Long whoosh.mp3",
+"seconds": 4.05,
+"from": "Long whoosh sound effect.mp3"
+},
+{
+"name": "Long whoosh 2",
+"category": "Whoosh",
+"file": "Whoosh/Long whoosh 2.mp3",
+"seconds": 4.05,
+"from": "SOUND 10.mp3"
+},
+{
+"name": "Metal whoosh hit",
+"category": "Whoosh",
+"file": "Whoosh/Metal whoosh hit.mp3",
+"seconds": 0.5,
+"from": "mixkit-metal-hit-woosh-1485.wav"
+},
+{
+"name": "Quick swish",
+"category": "Whoosh",
+"file": "Whoosh/Quick swish.mp3",
+"seconds": 1.18,
+"from": "SOUND 3.mp3"
+},
+{
+"name": "Short whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Short whoosh.mp3",
+"seconds": 3.89,
+"from": "Short Whoosh.mp3"
+},
+{
+"name": "Snip swish",
+"category": "Whoosh",
+"file": "Whoosh/Snip swish.mp3",
+"seconds": 0.84,
+"from": "SOUND 4.mp3"
+},
+{
+"name": "Soft swish",
+"category": "Whoosh",
+"file": "Whoosh/Soft swish.mp3",
+"seconds": 1.18,
+"from": "SOUND 6.mp3"
+},
+{
+"name": "Static swish",
+"category": "Whoosh",
+"file": "Whoosh/Static swish.mp3",
+"seconds": 1.59,
+"from": "SOUND 9.mp3"
+},
+{
+"name": "Swing whoosh",
+"category": "Whoosh",
+"file": "Whoosh/Swing whoosh.mp3",
+"seconds": 0.99,
+"from": "29 Swing A.wav"
+},
+{
+"name": "Whoosh 1",
+"category": "Whoosh",
+"file": "Whoosh/Whoosh 1.mp3",
+"seconds": 2.09,
+"from": "SOUND 1.mp3"
+},
+{
+"name": "Whoosh 2",
+"category": "Whoosh",
+"file": "Whoosh/Whoosh 2.mp3",
+"seconds": 2.01,
+"from": "SOUND 2.mp3"
+},
+{
+"name": "Whoosh 3",
+"category": "Whoosh",
+"file": "Whoosh/Whoosh 3.mp3",
+"seconds": 1.78,
+"from": "SOUND 5.mp3"
+},
+{
+"name": "Whoosh 4",
+"category": "Whoosh",
+"file": "Whoosh/Whoosh 4.mp3",
+"seconds": 1.72,
+"from": "SOUND 8.mp3"
+},
+{
+"name": "Whoosh 5",
+"category": "Whoosh",
+"file": "Whoosh/Whoosh 5.mp3",
+"seconds": 1.57,
+"from": "rm whoosh.wav"
+},
+{
+"name": "Wind swoosh",
+"category": "Whoosh",
+"file": "Whoosh/Wind swoosh.mp3",
+"seconds": 1.33,
+"from": "mixkit-cinematic-wind-swoosh-1471.wav"
+},
+{
+"name": "Wind swoosh 2",
+"category": "Whoosh",
+"file": "Whoosh/Wind swoosh 2.mp3",
+"seconds": 1.23,
+"from": "mixkit-cinematic-transition-wind-swoosh-1468.wav"
+},
+{
+"name": "Zip swipe",
+"category": "Whoosh",
+"file": "Whoosh/Zip swipe.mp3",
+"seconds": 0.86,
+"from": "SOUND 7.mp3"
+},
+{
+"name": "Fast forward",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Fast forward.mp3",
+"seconds": 2.17,
+"from": "15 Fast Forward.wav"
+},
+{
+"name": "Fast forward 2",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Fast forward 2.mp3",
+"seconds": 2.66,
+"from": "Fast Forward Sound Effect(MP3_160K).mp3"
+},
+{
+"name": "Portal hop",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Portal hop.mp3",
+"seconds": 2.14,
+"from": "06 Portal Hop.wav"
+},
+{
+"name": "Rewind",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Rewind.mp3",
+"seconds": 2.3,
+"from": "08 Rewinding.wav"
+},
+{
+"name": "Tape rewind",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Tape rewind.mp3",
+"seconds": 1.85,
+"from": "mixkit-fast-tape-rewind-cinematic-transition-1092.wav"
+},
+{
+"name": "Warp slide",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Warp slide.mp3",
+"seconds": 1.88,
+"from": "mixkit-warping-slide-1531.wav"
+},
+{
+"name": "Zoom in and out",
+"category": "Zoom & rewind",
+"file": "Zoom & rewind/Zoom in and out.mp3",
+"seconds": 1.25,
+"from": "mixkit-in-and-out-zoom-sound-2622.wav"
+}
+]

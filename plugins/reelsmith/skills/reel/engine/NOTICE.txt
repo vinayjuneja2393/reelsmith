@@ -1,0 +1,4 @@
+Reelsmith engine: Vinay Juneja's reel editor (claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh).
+Bundled third-party parts: Subtle captions (MIT, Refs) in vendor/subtle; fonts under SIL OFL 1.1.
+Downloaded by setup.sh: MediaPipe selfie segmentation + Tasks Vision runtime and the selfie_multiclass model (Apache-2.0, Google);
+RNNoise std model (BSD, richardpl/arnndn-models).
