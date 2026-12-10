@@ -53,7 +53,7 @@ Tools: `setup` · `guide` · `search_effects` · `effect_settings` · `list_soun
 
 ### Claude app (web / desktop): as a skill
 
-Download `reel.skill` from [Releases](https://github.com/vinayjuneja2393/reelsmith/releases), then in Claude: **Customize → Skills → + → Upload a skill**.
+**[Download reel.skill](https://github.com/vinayjuneja2393/reelsmith/raw/download/reel.skill)**, then in Claude: **Customize → Skills → + → Upload a skill**.
 
 ---
 
