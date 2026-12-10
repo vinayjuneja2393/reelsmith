@@ -20,6 +20,12 @@ Writes OUT.mp4 and OUT.recipe.json (full project incl. transcript; import it in 
 import argparse, base64, difflib, functools, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
+import os, sys
+# Windows: read and write text as UTF-8 (the default there is the old ANSI code page)
+if __name__ == '__main__' and os.name == 'nt' and not sys.flags.utf8_mode:
+    import subprocess as _sp
+    sys.exit(_sp.call([sys.executable, '-X', 'utf8'] + sys.argv))
+
 APP = os.path.dirname(os.path.abspath(__file__))
 CHROME = shutil.which('google-chrome') or shutil.which('google-chrome-stable') or shutil.which('chromium') or shutil.which('chromium-browser')
 FLAGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required']

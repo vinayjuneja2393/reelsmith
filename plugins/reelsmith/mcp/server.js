@@ -11,7 +11,7 @@ const VERSION = '1.0.0', PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', 
 const jobs = new Map(); let jobN = 0;
 function startJob(kind, cmd, args, extra = {}) {
   const id = `${kind}-${++jobN}`, j = { id, kind, state: 'running', started: Date.now(), log: '', ...extra };
-  const p = cp.spawn(cmd, args, { cwd: extra.cwd || RS, env: { ...process.env, PYTHONUNBUFFERED: '1' }, windowsHide: true });
+  const p = cp.spawn(cmd, args, { cwd: extra.cwd || RS, env: { ...process.env, PYTHONUNBUFFERED: '1', PYTHONUTF8: '1' }, windowsHide: true });
   const add = b => { j.log = (j.log + b.toString()).replace(/\r/g, '\n').slice(-20000); };
   p.stdout.on('data', add); p.stderr.on('data', add);
   p.on('error', e => { j.state = 'failed'; add('\n' + e.message); });

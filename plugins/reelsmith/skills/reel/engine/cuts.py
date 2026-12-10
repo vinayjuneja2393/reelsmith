@@ -7,6 +7,9 @@
 words.json must come from the uncut video (render.py --video take.mp4 --transcribe-only --words-out words.json).
 """
 import argparse, json, re, subprocess, sys
+import os as _os, sys as _sys, subprocess as _sp
+if __name__ == '__main__' and _os.name == 'nt' and not _sys.flags.utf8_mode:
+    _sys.exit(_sp.call([_sys.executable, '-X', 'utf8'] + _sys.argv))
 
 
 def dur(p):

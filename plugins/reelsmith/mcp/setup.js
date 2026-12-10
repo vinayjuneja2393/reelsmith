@@ -65,7 +65,7 @@ async function setup(say = console.log) {
   for (const t of ['ffmpeg', 'ffprobe']) if (!have(t)) fail(`'${t}' is not installed. Install ffmpeg first: ${WIN ? 'winget install Gyan.FFmpeg' : process.platform === 'darwin' ? 'brew install ffmpeg' : 'sudo apt install ffmpeg'}`);
   if (!have('npm', '--version')) fail("'npm' is not installed (it comes with Node.js: https://nodejs.org)");
   const py = findPython(); if (!py) fail(`Python 3.9+ is not installed: ${WIN ? 'winget install Python.Python.3.12' : 'https://www.python.org/downloads/'}`);
-  const [P, PRE] = py, pyrun = (args, o) => run(P, [...PRE, ...args], o);
+  const [P, PRE] = py, pyrun = (args, o) => run(P, [...PRE, ...args], { env: { ...process.env, PYTHONUTF8: '1' }, ...o });
   fs.writeFileSync(path.join(RS, 'python.json'), JSON.stringify(py));
   say('Python: ' + pyrun(['-c', 'import sys; print(sys.version.split()[0], sys.executable)']).out.trim());
 
