@@ -23,6 +23,8 @@ Web editor: **[open Reelsmith](https://claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh
 
 ### Claude Code: `/reel` commands
 
+Type these inside Claude Code (run `claude` first), not in PowerShell or Terminal.
+
 ```
 /plugin marketplace add vinayjuneja2393/reelsmith
 /plugin install reelsmith@reelsmith
@@ -30,6 +32,8 @@ Web editor: **[open Reelsmith](https://claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh
 
 Then send a video with `/reelsmith:reel`, or open a menu: `/reelsmith:reel-captions`, `/reelsmith:reel-templates`,
 `/reelsmith:reel-stickers`, `/reelsmith:reel-transitions`, `/reelsmith:reel-titles` …
+
+Want plain `/reel` instead? In your terminal: `npx skills add vinayjuneja2393/reelsmith -g -a claude-code --skill "*" -y`
 
 ### Any coding agent: Claude Code, Cursor, Codex, Gemini CLI, Copilot…
 

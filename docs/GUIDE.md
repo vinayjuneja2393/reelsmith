@@ -58,7 +58,7 @@ On Mac and Linux the Python check is `python3 --version`. You also need a few hu
 
 ### Claude Code
 
-In a Claude Code session, run these two commands:
+Slash commands work inside Claude Code, not in PowerShell or Terminal on their own. First install Claude Code (it needs a paid Claude plan): in PowerShell run `irm https://claude.ai/install.ps1 | iex`, on Mac or Linux `curl -fsSL https://claude.ai/install.sh | bash`. Open a new terminal, type `claude` and sign in. Then, inside Claude Code, run these two commands:
 
 ```
 /plugin marketplace add vinayjuneja2393/reelsmith
@@ -66,6 +66,8 @@ In a Claude Code session, run these two commands:
 ```
 
 Then run `/reload-plugins` or start a new session. Type `/reelsmith:` to see all 13 commands.
+
+Prefer plain `/reel`? Install the skills directly instead. In PowerShell or Terminal run `npx skills add vinayjuneja2393/reelsmith -g -a claude-code --skill "*" -y`, then start `claude` and type `/reel`.
 
 ### Claude app (web or desktop)
 
