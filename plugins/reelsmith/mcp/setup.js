@@ -17,7 +17,7 @@ function run(cmd, args, opts = {}) {
 const have = (cmd, arg = '-version') => run(cmd, [arg]).ok;
 
 function findPython() {
-  const tries = WIN ? [['py', ['-3']], ['python', []], ['python3', []]] : [['python3', []], ['python', []]];
+  const tries = WIN ? [['python', []], ['py', ['-3']], ['python3', []]] : [['python3', []], ['python', []]];   // the Python on PATH first: py -3 may pick a newer one without wheels
   for (const [c, pre] of tries) {
     const r = run(c, [...pre, '-c', 'import sys; print(1 if sys.version_info >= (3, 9) else 0)']);
     if (r.ok && r.out.trim().endsWith('1')) return [c, pre];
@@ -67,14 +67,16 @@ async function setup(say = console.log) {
   const py = findPython(); if (!py) fail(`Python 3.9+ is not installed: ${WIN ? 'winget install Python.Python.3.12' : 'https://www.python.org/downloads/'}`);
   const [P, PRE] = py, pyrun = (args, o) => run(P, [...PRE, ...args], o);
   fs.writeFileSync(path.join(RS, 'python.json'), JSON.stringify(py));
+  say('Python: ' + pyrun(['-c', 'import sys; print(sys.version.split()[0], sys.executable)']).out.trim());
 
   const missing = mods => pyrun(['-c', 'import importlib.util as u, sys; print(" ".join(p for p in sys.argv[1:] if u.find_spec(p) is None))', ...mods]).out.trim().split(/\s+/).filter(Boolean);
-  const pipInstall = pkgs => [[], ['--user'], ['--break-system-packages']].some(extra => pyrun(['-m', 'pip', 'install', '-q', ...extra, ...pkgs]).ok);
+  let pipLog = '';
+  const pipInstall = pkgs => [[], ['--user'], ['--break-system-packages']].some(extra => { const r = pyrun(['-m', 'pip', 'install', '-q', ...extra, ...pkgs]); pipLog = r.out; return r.ok; });
   let req = missing(['faster_whisper', 'PIL', 'numpy', 'playwright']);
   if (req.length) {
     const pkgs = req.map(m => ({ faster_whisper: 'faster-whisper', PIL: 'pillow' }[m] || m));
     say('installing Python packages: ' + pkgs.join(' ')); pipInstall(pkgs);
-    req = missing(['faster_whisper', 'PIL', 'numpy', 'playwright']); if (req.length) fail('could not install: ' + req.join(' '));
+    req = missing(['faster_whisper', 'PIL', 'numpy', 'playwright']); if (req.length) fail('could not install: ' + req.join(' ') + '\n' + pipLog.slice(-1500));
   }
   if (missing(['mediapipe']).length) { say('installing mediapipe (HD person cut-out)'); if (!pipInstall(['mediapipe'])) say("note: mediapipe didn't install - the person cut-out will run in the browser (slower)"); }
 
