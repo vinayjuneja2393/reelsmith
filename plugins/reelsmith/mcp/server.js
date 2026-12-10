@@ -11,7 +11,7 @@ const VERSION = '1.0.0', PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', 
 const jobs = new Map(); let jobN = 0;
 function startJob(kind, cmd, args, extra = {}) {
   const id = `${kind}-${++jobN}`, j = { id, kind, state: 'running', started: Date.now(), log: '', ...extra };
-  const p = cp.spawn(cmd, args, { cwd: extra.cwd || RS, env: { ...process.env, PYTHONUNBUFFERED: '1' }, windowsHide: true, shell: process.platform === 'win32' && !/[\\/]/.test(cmd) });
+  const p = cp.spawn(cmd, args, { cwd: extra.cwd || RS, env: { ...process.env, PYTHONUNBUFFERED: '1' }, windowsHide: true });
   const add = b => { j.log = (j.log + b.toString()).replace(/\r/g, '\n').slice(-20000); };
   p.stdout.on('data', add); p.stderr.on('data', add);
   p.on('error', e => { j.state = 'failed'; add('\n' + e.message); });
@@ -31,7 +31,7 @@ function readRef(name) {
   for (const d of [path.join(RS, 'references'), path.join(SKILL, 'references')]) { const f = path.join(d, name.replace(/\.md$/, '') + '.md'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); }
   return null;
 }
-function runNode(args) { const r = cp.spawnSync('node', args, { cwd: RS, encoding: 'utf8', maxBuffer: 32 << 20 }); if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'failed').slice(-1500)); return r.stdout; }
+function runNode(args) { const r = cp.spawnSync(process.execPath, args, { cwd: RS, encoding: 'utf8', maxBuffer: 32 << 20, windowsHide: true }); if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'failed').slice(-1500)); return r.stdout; }
 const text = t => ({ content: [{ type: 'text', text: t }] });
 
 /* ---------------- tools ---------------- */

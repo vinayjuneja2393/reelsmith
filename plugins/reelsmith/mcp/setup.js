@@ -10,7 +10,8 @@ const RS = process.env.REELSMITH_HOME || path.join(os.homedir(), 'reelsmith');
 const WIN = process.platform === 'win32';
 
 function run(cmd, args, opts = {}) {
-  const r = cp.spawnSync(cmd, args, { encoding: 'utf8', shell: WIN && !/[\\/]/.test(cmd), maxBuffer: 64 << 20, ...opts });
+  // Windows: only npm is a .cmd script that needs the shell; everything else is an .exe and runs without it (no quoting surprises)
+  const r = cp.spawnSync(cmd, args, { encoding: 'utf8', shell: WIN && cmd === 'npm', maxBuffer: 64 << 20, windowsHide: true, ...opts });
   return { ok: r.status === 0, out: (r.stdout || '') + (r.stderr || ''), status: r.status, error: r.error };
 }
 const have = (cmd, arg = '-version') => run(cmd, [arg]).ok;
@@ -108,7 +109,7 @@ async function setup(say = console.log) {
     const rn = path.join(RS, 'rnnoise-std.rnnn.txt');
     if (!fs.existsSync(rn)) { try { await download('https://raw.githubusercontent.com/richardpl/arnndn-models/master/std.rnnn', rn); } catch (e) { say('note: voice clean-up unavailable (model download failed)'); } }
 
-    const cat = run('node', [path.join(RS, 'catalog.js'), '--json', path.join(RS, 'catalog.json'), '--md', path.join(RS, 'references')]);
+    const cat = run(process.execPath, [path.join(RS, 'catalog.js'), '--json', path.join(RS, 'catalog.json'), '--md', path.join(RS, 'references')]);
     if (!cat.ok) fail('the engine did not load in Node:\n' + cat.out.slice(-800));
     say('test render (one frame)');
     const S = path.join(tmp, 'smoke'); fs.mkdirSync(S);
