@@ -166,16 +166,15 @@ Reelsmith has 169 sound effects: whooshes, hits and booms, camera shutters, clic
 
 ## Use your own asset packs
 
-Got light leaks, film burns, overlays, stickers or sound packs you own? Reelsmith can use them without uploading anything. Each file gets a plain name and a category, so you search in everyday words: "light leak", "film burn", "paper texture", "arrow", "whoosh".
+Got light leaks, film burns, overlays, stickers or sound packs you own? Reelsmith's /reel and MCP tools can use them without uploading anything. Each file gets a plain name and a category, so you search in everyday words: "light leak", "film burn", "paper texture", "arrow", "whoosh".
 
-- **Web editor:** open the **Assets** tab, click **Choose folder** and pick the folder with your packs. Any size works. Chrome and Edge remember the folder; tap a file to add it at the playhead.
-- **Claude Code or MCP:** add the folder once, then just ask ("film burn on every cut", "my whoosh on every zoom"):
+In Claude Code or an MCP app, add the folder once, then just ask ("film burn on every cut", "my whoosh on every zoom"):
 
 ```
 node ~/reelsmith/assets-cli.js add "D:\Packs\Editing bundle"
 ```
 
-Run it again after you add new files. Project files, LUTs and archives are skipped. ProRes `.mov` files work in renders but don't play in the browser editor; convert them to MP4 or WebM for the editor.
+Run it again after you add new files. Project files, LUTs and archives are skipped.
 
 Only use packs you have the rights to. Reelsmith never copies or shares them.
 

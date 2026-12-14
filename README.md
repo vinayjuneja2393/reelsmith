@@ -12,7 +12,7 @@ captions, effects, stickers, transitions, sound effects, cut pauses, clean voice
 - **72 Instagram stickers**: poll, quiz, question box, countdown, DM-me keyword…
 - **21 transitions**, **29 templates**, **169 sound effects**, HD person cut-out (text goes behind you)
 - Everything is named for what it looks like: "3 captions stack, main word purple, on the left"
-- **Use your own asset packs**: connect a folder of light leaks, film burns, overlays, stickers and sounds you own, any size. Every file gets a plain name you can search ("light leak", "film burn", "arrow", "whoosh"). Nothing is uploaded.
+- **Use your own asset packs** in /reel and MCP: add a folder of light leaks, film burns, overlays, stickers and sounds you own, any size. Every file gets a plain name you can search ("light leak", "film burn", "arrow", "whoosh"). Nothing is uploaded.
 
 Web editor: **[open Reelsmith](https://claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh)** (no install)
 
