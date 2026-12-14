@@ -81,6 +81,11 @@ Cuts: `cuts.py` (recipes.md). Then use its `--video …@a-b` list and `words_cut
 `"sfx": [{"word": "money", "sound": "Boom"}]` in the recipe. Names and the effect → sound table are in `references/sounds.md`.
 If the user says nothing about sounds, add none. 
 
+**Your own assets** (light leaks, film burns, arrows, textures, stickers, sounds from the user's own packs): if they ask for one,
+read `references/my-assets.md`. Find files by plain words with `node ~/reelsmith/assets-cli.js search <words>` and add
+`{"type":"my-asset","params":{"asset":"<name it printed>"}}`. No folder added yet: ask which folder holds the packs and run
+`node ~/reelsmith/assets-cli.js add "<folder>"`. Works where the files are (Claude Code or MCP on their computer).
+
 ## 5. Check stills, then render
 `python3 ~/reelsmith/render.py --video take.mp4 --words words.json --recipe recipe.json --stills 1.5,4.2,8.0 --out check.jpg`
 Read `check.jpg`; fix wrong text, a sticker over the face or captions, a rough cut-out (`"matte":"wide"`), effects on the wrong

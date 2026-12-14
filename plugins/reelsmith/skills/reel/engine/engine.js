@@ -584,6 +584,31 @@ def('picture-pop', {
   }
 });
 
+/* ---------------- YOUR OWN ASSETS ---------------- */
+def('my-asset', {
+  name: 'Your asset', cat: 'Overlay', dur: 3, desc: 'One of your own graphics or video clips on top of the video: light leaks, film burns, textures, arrows, stickers.',
+  params: {
+    asset: P('asset', '', 'File'),
+    blend: P('select', 'normal', 'Blend', { options: ['normal', 'screen', 'add', 'multiply', 'overlay', 'soft-light'], labels: ['Normal', 'Brighten (light leaks, flares, burns)', 'Glow', 'Darken (paper, dust, textures)', 'Contrast', 'Soft'] }),
+    fit: P('select', 'cover', 'Size', { options: ['cover', 'contain', 'place'], labels: ['Fill the screen', 'Whole file visible', 'Place it'] }),
+    opacity: P('range', 1, 'Strength', { min: .05, max: 1, step: .05 }),
+    x: P('range', .5, 'Left ↔ right', { min: 0, max: 1, step: .01 }), y: P('range', .5, 'Up ↕ down', { min: 0, max: 1, step: .01 }),
+    size: P('range', .5, 'Size (when placed)', { min: .1, max: 1.2, step: .01 }),
+    fade: P('range', .25, 'Fade in/out (s)', { min: 0, max: 1.5, step: .05 }), pop: P('bool', false, 'Pop in'), loop: P('bool', true, 'Repeat short clips'),
+  },
+  top(ctx, p, k, env) {
+    const a = env.asset(p.asset, k.t); if (!a) return;
+    const iw = a.videoWidth || a.width, ih = a.videoHeight || a.height; if (!iw || !ih) return;
+    const f = p.fade > 0 ? Math.min(clamp(k.t / p.fade), clamp((k.d - k.t) / p.fade)) : 1;
+    const mode = { normal: 'source-over', screen: 'screen', add: 'lighter', multiply: 'multiply', overlay: 'overlay', 'soft-light': 'soft-light' }[p.blend] || 'source-over';
+    ctx.save(); ctx.globalCompositeOperation = mode; ctx.globalAlpha = p.opacity * f;
+    if (p.fit === 'cover') drawCover(ctx, a, 0, 0, W, H);
+    else if (p.fit === 'contain') { const s = Math.min(W / iw, H / ih); ctx.drawImage(a, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s); }
+    else { const w = W * p.size, h = w * ih / iw, s = p.pop ? E.outBack(clamp(k.t / .35)) : 1; ctx.translate(W * p.x, H * p.y); ctx.scale(Math.max(.001, s), Math.max(.001, s)); ctx.drawImage(a, -w / 2, -h / 2, w, h); }
+    ctx.restore();
+  }
+});
+
 /* ---------------- UI OVERLAYS ---------------- */
 def('comment-drop', {
   name: 'Comment Drop', cat: 'Overlay', dur: 2.5, desc: 'A viewer comment card drops in — answer it on camera.',

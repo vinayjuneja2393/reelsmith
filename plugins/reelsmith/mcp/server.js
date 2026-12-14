@@ -38,7 +38,7 @@ const text = t => ({ content: [{ type: 'text', text: t }] });
 const TOOLS = [
   { name: 'setup', description: 'Install the Reelsmith renderer on this computer (once, 1-3 minutes; safe to run again to update). Needs Node 18+, Python 3.9+ and ffmpeg. Returns a job id: check it with `job`.',
     inputSchema: { type: 'object', properties: {} } },
-  { name: 'guide', description: 'How to edit a reel with Reelsmith. Call with no topic first, then read the topics you need. Topics: start (the workflow), recipes (how to write recipe.json), templates, captions, presets, effects, stickers, transitions, sounds.',
+  { name: 'guide', description: 'How to edit a reel with Reelsmith. Call with no topic first, then read the topics you need. Topics: start (the workflow), recipes (how to write recipe.json), templates, captions, presets, effects, stickers, transitions, sounds, my-assets.',
     inputSchema: { type: 'object', properties: { topic: { type: 'string' } } } },
   { name: 'search_effects', description: 'Find effects, caption styles, stickers, transitions and templates by plain words, e.g. "word behind me", "purple stacked captions", "poll".',
     inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } },
@@ -46,6 +46,8 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
   { name: 'list_sounds', description: 'Sound effects you can use in a recipe ("sfx"), optionally filtered by words like whoosh, click, boom.',
     inputSchema: { type: 'object', properties: { query: { type: 'string' } } } },
+  { name: 'my_assets', description: 'Your own graphics, video overlays and sounds (light leaks, film burns, arrows, textures, whooshes…). action "add" indexes a folder on this computer (files stay where they are; run again after adding files), "search" finds assets by plain words, "list" shows categories. Use an asset in a recipe as {"type":"my-asset","params":{"asset":"<its name>"}}; sounds work by name in "sfx".',
+    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['add', 'search', 'list', 'remove'] }, folder: { type: 'string' }, query: { type: 'string' } }, required: ['action'] } },
   { name: 'transcribe', description: 'Transcribe a video with word timings (needed to put captions and effects on words). Writes words.json next to the video. Returns a job id.',
     inputSchema: { type: 'object', properties: { video: { type: 'string', description: 'path to the video' }, model: { type: 'string', enum: ['base', 'small', 'medium'], description: 'base is faster, small (default) is better' } }, required: ['video'] } },
   { name: 'render', description: 'Render the reel (or preview stills) from a recipe. Returns a job id: check it with `job` until done. Full renders take about 2-6 minutes per 30 s of video at 1080p.',
@@ -88,6 +90,11 @@ async function call(name, a = {}) {
       const hit = all.filter(s => q.every(w => (s.name + ' ' + s.category).toLowerCase().includes(w)));
       const by = {}; for (const s of hit) (by[s.category] = by[s.category] || []).push(`${s.name} (${s.seconds}s)`);
       return text(Object.entries(by).map(([c, l]) => `${c}: ${l.join(', ')}`).join('\n') || 'No sound matches. Try whoosh, hit, boom, click, pop, shutter, ding, glitch, typing, cash, riser.');
+    }
+    case 'my_assets': {
+      needReady(); const act = a.action, arg = act === 'search' ? String(a.query || '') : act === 'list' ? '' : abs(a.folder || '');
+      if ((act === 'add' || act === 'remove') && !a.folder) throw new Error('Give the folder.');
+      return text(runNode([path.join(RS, 'assets-cli.js'), act, ...(arg ? [arg] : [])]));
     }
     case 'transcribe': {
       needReady(); const v = mustExist(a.video, 'Video'), out = v.replace(/\.[^.\\/]+$/, '') + '.words.json'; const [P, PRE] = python();

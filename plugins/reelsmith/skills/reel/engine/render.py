@@ -226,6 +226,31 @@ def find_phrase(words, phrase, nth=1, after=0.0):
 
 
 # ---------------- sound effects ----------------
+def load_my_assets():
+    """your own asset folders, indexed with: node ~/reelsmith/assets-cli.js add "<folder>" (files stay where they are)"""
+    p = os.path.join(os.environ.get('REELSMITH_HOME') or os.path.join(os.path.expanduser('~'), 'reelsmith'), 'my-assets.json')
+    try: return [it for it in json.load(open(p, encoding='utf-8')).get('items', []) if os.path.exists(it['path'])]
+    except Exception: return []
+
+
+def resolve_my_assets(fxs, recipe, problems):
+    """effects of type my-asset may name a file by its plain name ("Light leak 04") or by path"""
+    mine = None
+    for i, f in enumerate(fxs):
+        if f.get('type') != 'my-asset': continue
+        pa = (f.get('params') or {}); want = str(pa.get('asset') or '').strip()
+        if not want or want in (recipe.get('assets') or {}): continue
+        if os.path.exists(os.path.expanduser(want)): recipe.setdefault('assets', {})[want] = os.path.expanduser(want); continue
+        if mine is None: mine = load_my_assets()
+        hit = next((it for it in mine if norm(it['name']) == norm(want)), None)
+        if not hit:
+            near = difflib.get_close_matches(norm(want), [norm(it['name']) for it in mine], n=3, cutoff=.5)
+            names = {norm(it['name']): it['name'] for it in mine}
+            problems.append(f'my-asset {i + 1}: no asset called "{want}"' + (f' (closest: {", ".join(names[n] for n in near)})' if near else ' (add your folder: node ~/reelsmith/assets-cli.js add "<folder>")'))
+            continue
+        recipe.setdefault('assets', {})[want] = hit['path']
+
+
 def load_sound_rules():
     """kind-of-sound per effect, preferred pack names and volumes: read from sounds.js so the editor and renderer agree"""
     js = "global.window=global;require(process.argv[1]);const S=window.ReelSounds;console.log(JSON.stringify({kindOf:S.KIND_OF,sticker:S.STICKER_KIND,picks:S.PICKS,vol:S.VOL,builtKind:S.BUILT_KIND}))"
@@ -235,12 +260,17 @@ def load_sound_rules():
 def load_sounds(folder):
     """{normalised name: (file path, display name)} from a sound pack folder (sounds.json, else every audio file)"""
     out = {}
-    if not folder or not os.path.isdir(folder): return out
+    if not folder or not os.path.isdir(folder):
+        for it in load_my_assets():
+            if it.get('kind') == 'audio': out.setdefault(norm(it['name']), (it['path'], it['name']))
+        return out
     meta = os.path.join(folder, 'sounds.json')
     if os.path.exists(meta):
         for s in json.load(open(meta)):
             fp = os.path.join(folder, s['file'])
             if os.path.exists(fp): out[norm(s['name'])] = (fp, s['name'])
+    for it in load_my_assets():
+        if it.get('kind') == 'audio': out.setdefault(norm(it['name']), (it['path'], it['name']))
     for dp, _, fs in os.walk(folder):
         for f in fs:
             if f.lower().endswith(('.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac')):
@@ -582,6 +612,7 @@ def main():
             if v.get('at') is not None: vv['at'] = float(v['at']) - t0
             variants.append(vv)
         compare_ats = [x - t0 for x in compare_ats]
+    resolve_my_assets(fx + [g for v in variants for g in v['fx']], recipe, errs)
     for m in warns: print('note:', m, flush=True)
     if errs: sys.exit('recipe problems:\n  ' + '\n  '.join(errs))
 
@@ -595,11 +626,15 @@ def main():
         used = {str((f.get('params') or {}).get('asset')) for f in fx + [g for v in variants for g in v['fx']]}
         for aid, path in (recipe.get('assets') or {}).items():
             if recipe.get('clips') and aid not in used: continue
-            adir = os.path.join(root, 'assets', aid); os.makedirs(adir)
+            adir = os.path.join(root, 'assets', aid); os.makedirs(adir, exist_ok=True)
             if is_img(path):
                 subprocess.check_call(['ffmpeg', '-v', 'error', '-i', path, '-frames:v', '1', '-vf', "scale='min(1600,iw)':-2", os.path.join(adir, '00001.png')]); frames_out[aid] = ('image', 1)
             else:
-                subprocess.check_call(['ffmpeg', '-v', 'error', '-i', path, '-vf', f"fps={a.fps},scale='min(1080,iw)':-2", '-q:v', '3', os.path.join(adir, '%05d.jpg')]); frames_out[aid] = ('video', len(os.listdir(adir)))
+                pf = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=pix_fmt', '-of', 'csv=p=0', path], capture_output=True, text=True).stdout.strip()
+                alpha = any(x in pf for x in ('yuva', 'rgba', 'argb', 'bgra', 'abgr', 'gbrap', 'ya'))   # keep transparency (ProRes 4444, WebM alpha, PNG sequences)
+                ext = 'png' if alpha else 'jpg'
+                subprocess.check_call(['ffmpeg', '-v', 'error', '-i', path, '-vf', f"fps={a.fps},scale='min(1080,iw)':-2"] + ([] if alpha else ['-q:v', '3']) + [os.path.join(adir, '%05d.' + ext)])
+                frames_out[aid] = ('video', len(os.listdir(adir)), ext)
             meta_out[aid] = {'type': frames_out[aid][0], 'name': os.path.basename(path)}
         return meta_out, frames_out
     assets_meta, asset_frames = asset_setup()
@@ -626,9 +661,9 @@ def main():
         for f in fxs:
             aid = (f.get('params') or {}).get('asset')
             if aid and aid in asset_frames and f['start'] <= t < f['end']:
-                kind, cnt = asset_frames[aid]
-                idx = 1 if kind == 'image' else min(cnt, int((t - f['start']) * a.fps) + 1)
-                af[aid] = f'assets/{aid}/{idx:05d}.' + ('png' if kind == 'image' else 'jpg')
+                kind, cnt = asset_frames[aid][:2]; ext = asset_frames[aid][2] if len(asset_frames[aid]) > 2 else ('png' if kind == 'image' else 'jpg')
+                idx = 1 if kind == 'image' else ((int((t - f['start']) * a.fps) % cnt) + 1 if (f.get('params') or {}).get('loop', True) else min(cnt, int((t - f['start']) * a.fps) + 1))
+                af[aid] = f'assets/{aid}/{idx:05d}.{ext}'
         return af
 
     class Quiet(SimpleHTTPRequestHandler):

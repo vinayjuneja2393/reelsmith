@@ -84,7 +84,8 @@
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'name' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction(ST, mode), s = t.objectStore(ST), out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
   let packList = null;   // [{name, cat, note}] — sounds you added yourself
-  let bundled = [];       // the sound pack that ships with the app (sfx/index.json)
+  let bundled = [];
+  let external = [];      // sounds from your connected asset folder: [{name, cat, get()}]       // the sound pack that ships with the app (sfx/index.json)
   const bundledReady = (typeof fetch !== 'undefined' && typeof location !== 'undefined' && /^https?:/.test(location.protocol))
     ? fetch('sfx/index.json').then(r => r.ok ? r.json() : []).then(j => { bundled = Array.isArray(j) ? j : []; return bundled; }).catch(() => [])
     : Promise.resolve([]);
@@ -115,10 +116,11 @@
     const mine = (packList || []).map(p => ({ name: p.name, cat: p.cat, note: p.note, mine: true })), seen = new Set(mine.map(p => p.name.toLowerCase()));
     const ship = bundled.filter(b => !seen.has(b.name.toLowerCase())).map(b => ({ name: b.name, cat: b.cat }));
     const base = ship.length ? [] : BUILT.map(([kind, name]) => ({ name, cat: 'Built-in', kind, builtin: true }));   // simple sounds only until the pack loads
-    return [...base, ...ship, ...mine];
+    const ext = external.filter(e => !seen.has(e.name.toLowerCase())).map(e => ({ name: e.name, cat: 'Your folder · ' + e.cat, mine: true }));
+    return [...base, ...ship, ...mine, ...ext];
   }
   const lc = n => String(n).toLowerCase();
-  const has = name => (packList || []).some(p => lc(p.name) === lc(name)) || bundled.some(b => lc(b.name) === lc(name));
+  const has = name => (packList || []).some(p => lc(p.name) === lc(name)) || bundled.some(b => lc(b.name) === lc(name)) || external.some(e => lc(e.name) === lc(name));
   let actx = null;
   async function buffer(name) {
     const b = BUILT.find(x => x[1].toLowerCase() === String(name).toLowerCase());
@@ -129,6 +131,8 @@
       if (bufCache['p:' + p.name]) return bufCache['p:' + p.name];
       try { return (bufCache['p:' + p.name] = await actx.decodeAudioData(await p.blob.arrayBuffer())); } catch (e) { return null; }
     }
+    const ex = !bundled.some(x => lc(x.name) === lc(name)) && external.find(x => lc(x.name) === lc(name));
+    if (ex) { if (bufCache['e:' + ex.name]) return bufCache['e:' + ex.name]; try { const f = await ex.get(); if (!f) return null; return (bufCache['e:' + ex.name] = await actx.decodeAudioData(await f.arrayBuffer())); } catch (e) { return null; } }
     const s = bundled.find(x => lc(x.name) === lc(name)); if (!s) return null;
     if (bufCache['s:' + s.name]) return bufCache['s:' + s.name];
     try { const ab = await (await fetch('sfx/' + s.file)).arrayBuffer(); return (bufCache['s:' + s.name] = await actx.decodeAudioData(ab)); } catch (e) { return null; }
@@ -150,5 +154,5 @@
     return ev.filter((e, i) => e.at >= 0 && e.at < (D || 1e9) - .05 && !(i && e.at - ev[i - 1].at < .2));
   }
   if (typeof indexedDB !== 'undefined') loadPackList(); else packList = [];
-  G.ReelSounds = { ready: bundledReady, list, buffer, importFiles, clearPack, loadPackList, autoEvents, kindOf, pick, PICKS, VOL, KIND_OF, STICKER_KIND, BUILT: BUILT.map(b => b[1]), BUILT_KIND: Object.fromEntries(BUILT.map(b => [b[1], b[0]])) };
+  G.ReelSounds = { setExternal: l => { external = l || []; for (const k of Object.keys(bufCache)) if (k.startsWith('e:')) delete bufCache[k]; }, ready: bundledReady, list, buffer, importFiles, clearPack, loadPackList, autoEvents, kindOf, pick, PICKS, VOL, KIND_OF, STICKER_KIND, BUILT: BUILT.map(b => b[1]), BUILT_KIND: Object.fromEntries(BUILT.map(b => [b[1], b[0]])) };
 })(typeof window !== 'undefined' ? window : globalThis);

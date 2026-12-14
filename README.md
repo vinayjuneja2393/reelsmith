@@ -12,6 +12,7 @@ captions, effects, stickers, transitions, sound effects, cut pauses, clean voice
 - **72 Instagram stickers**: poll, quiz, question box, countdown, DM-me keyword…
 - **21 transitions**, **29 templates**, **169 sound effects**, HD person cut-out (text goes behind you)
 - Everything is named for what it looks like: "3 captions stack, main word purple, on the left"
+- **Use your own asset packs**: connect a folder of light leaks, film burns, overlays, stickers and sounds you own, any size. Every file gets a plain name you can search ("light leak", "film burn", "arrow", "whoosh"). Nothing is uploaded.
 
 Web editor: **[open Reelsmith](https://claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh)** (no install)
 
@@ -57,7 +58,7 @@ Claude Code: `claude mcp add reelsmith -- npx -y github:vinayjuneja2393/reelsmit
 
 Then ask: *"Set up Reelsmith, then edit ~/Videos/take1.mp4 into a reel with bold captions and sound effects."*
 
-Tools: `setup` · `guide` · `search_effects` · `effect_settings` · `list_sounds` · `transcribe` · `render` · `job`
+Tools: `setup` · `guide` · `search_effects` · `effect_settings` · `list_sounds` · `my_assets` · `transcribe` · `render` · `job`
 
 ### Claude app (web / desktop): as a skill
 

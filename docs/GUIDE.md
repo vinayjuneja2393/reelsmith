@@ -164,6 +164,21 @@ Not sure what to pick? Send a menu command alone and tap your choices. In Claude
 
 Reelsmith has 169 sound effects: whooshes, hits and booms, camera shutters, clicks, pops, dings, glitches, typing, cash register, risers and more. Say "add sound effects" and every effect gets a fitting sound: whoosh on zooms and cuts, shutter on freeze frames, pop on stickers, ticks then a ding on counting numbers. Or place them yourself: "boom when I say money". Say "louder sounds" or "no sounds" to change them.
 
+## Use your own asset packs
+
+Got light leaks, film burns, overlays, stickers or sound packs you own? Reelsmith can use them without uploading anything. Each file gets a plain name and a category, so you search in everyday words: "light leak", "film burn", "paper texture", "arrow", "whoosh".
+
+- **Web editor:** open the **Assets** tab, click **Choose folder** and pick the folder with your packs. Any size works. Chrome and Edge remember the folder; tap a file to add it at the playhead.
+- **Claude Code or MCP:** add the folder once, then just ask ("film burn on every cut", "my whoosh on every zoom"):
+
+```
+node ~/reelsmith/assets-cli.js add "D:\Packs\Editing bundle"
+```
+
+Run it again after you add new files. Project files, LUTs and archives are skipped. ProRes `.mov` files work in renders but don't play in the browser editor; convert them to MP4 or WebM for the editor.
+
+Only use packs you have the rights to. Reelsmith never copies or shares them.
+
 ## If something goes wrong
 
 | You see | Fix |

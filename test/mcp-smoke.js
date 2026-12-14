@@ -22,7 +22,11 @@ async function finish(r, label) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rs-')), vid = path.join(dir, 'clip.mp4');
   cp.execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=540x960:r=30:d=4', '-f', 'lavfi', '-i', 'sine=f=220:d=4', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', vid]);
   await finish(await call('transcribe', { video: vid, model: 'base' }), 'transcribe');
-  const recipe = { autoSfx: true, fx: [{ type: 'caption-studio', start: 0, end: 'end', params: { style: 'magazine' } }, { type: 'punch-in', start: 1, end: 1.4 }, { type: 'st-poll', start: 2, end: 3.5 }] };
+  const ad = path.join(dir, 'My Pack', 'Elements'); fs.mkdirSync(ad, { recursive: true });
+  cp.execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=white:s=300x120', '-frames:v', '1', path.join(ad, 'ARROW_hand-drawn_01_4K.png')]);
+  console.log(txt(await call('my_assets', { action: 'add', folder: path.join(dir, 'My Pack') })));
+  const found = txt(await call('my_assets', { action: 'search', query: 'arrow' })); console.log(found); if (!/Arrow hand drawn 01/.test(found)) throw new Error('asset search failed');
+  const recipe = { autoSfx: true, fx: [{ type: 'my-asset', start: 0.5, end: 3, params: { asset: 'Arrow hand drawn 01', fit: 'place', size: 0.4, y: 0.3 } }, { type: 'caption-studio', start: 0, end: 'end', params: { style: 'magazine' } }, { type: 'punch-in', start: 1, end: 1.4 }, { type: 'st-poll', start: 2, end: 3.5 }] };
   const st = await finish(await call('render', { video: vid, recipe, stills: '1.2,2.5' }), 'stills');
   if (!st.content.some(c => c.type === 'image')) throw new Error('stills returned no picture');
   await finish(await call('render', { video: vid, recipe, res: 720 }), 'render');
