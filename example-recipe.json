@@ -1,0 +1,1 @@
+{"preset":"hype","fx":[{"type":"orbit-ring","start":2.4,"end":4.6,"params":{"text":"1655 STUDIO"}},{"type":"picture-pop","start":4.6,"end":"end","params":{"asset":"site"}}],"assets":{"site":"/path/to/website-screenshot.png"}}
