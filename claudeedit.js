@@ -23,13 +23,13 @@
   native();
   // inside claude.ai: the viewer's Claude account. Anywhere else: Claude Code on this computer, when its launcher is running (bridge.js)
   async function sample() {
-    const A = window.AIConnect;
-    if (A && !A.selected.keyless) {          // another AI was picked: use it, or nothing until it's set up
+    const A = window.AIConnect, eng = A ? A.planEngine() : 'claude';
+    if (!eng) {                                 // an AI with your own key (or Ollama): use it, or nothing until it's set up
       if (await A.ready()) { VIA = 'ai'; return (msgs, opts) => A.complete(msgs, opts); }
       VIA = null; return null;
     }
-    const n = await native(); if (n) { VIA = 'claude'; return n; }
-    if (window.RSBridge && await window.RSBridge.ready().catch(() => false)) { VIA = 'bridge'; return window.RSBridge.sampler(); }
+    if (eng === 'claude') { const n = await native(); if (n) { VIA = 'claude'; return n; } }
+    if (window.RSBridge && await window.RSBridge.ready(eng).catch(() => false)) { VIA = 'bridge'; return window.RSBridge.sampler(eng); }
     VIA = null; return null;
   }
 
@@ -134,7 +134,7 @@ Return the whole updated plan as one JSON object in the same shape. "cut" replac
 
   /* ---------- one turn: ask → plan ---------- */
   async function ask(text, onText) {
-    const s = await sample(); if (!s) { const e = new Error((window.AIConnect && !window.AIConnect.selected.keyless ? window.AIConnect.selected.short : 'Claude') + ' isn’t connected yet'); e.code = 'unavailable'; throw e; }
+    const s = await sample(); if (!s) { const e = new Error((window.AIConnect ? window.AIConnect.selected.short : 'Claude') + ' isn’t connected yet'); e.code = 'unavailable'; throw e; }
     const S = st(), now = sig();
     if (S.sig !== now || !S.plan) { S.msgs = []; }   // clips changed: start over with a fresh brief
     const fresh = !S.msgs.length;
@@ -150,6 +150,6 @@ Return the whole updated plan as one JSON object in the same shape. "cut" replac
   function usePasted(text) { const plan = clean(parseJSON(text)); const S = st(); S.plan = plan; S.why = plan.why; S.msgs = []; S.sig = sig(); return plan; }
 
   // why Claude isn't reachable: 'runtime' = this copy isn't running inside Claude; 'declined' = inside Claude but not allowed / signed out
-  async function why() { const ok = await sample(); if (ok) return 'ok'; if (window.AIConnect && !window.AIConnect.selected.keyless) return (window.AIConnect.selected.local || await window.AIConnect.relay()) ? 'setup' : 'norelay'; return (window.claude && typeof window.claude.use === 'function') ? 'declined' : 'runtime'; }
+  async function why() { const ok = await sample(); if (ok) return 'ok'; if (window.AIConnect && !window.AIConnect.planEngine()) return (window.AIConnect.selected.local || await window.AIConnect.relay()) ? 'setup' : 'norelay'; return (window.claude && typeof window.claude.use === 'function') ? 'declined' : 'runtime'; }
   window.ClaudeEdit = { available: async () => !!(await sample()), via: () => VIA, why, ask, brief, clean, parseJSON, looksLikePlan, usePasted };
 })();

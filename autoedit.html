@@ -227,17 +227,32 @@ button,.ibtn,.rbtn,.chip,.vchip,.tbtn,.seg button,.stcard,.mitem .add,.fxt .add,
 @media (prefers-reduced-motion:reduce){.cc-live i,.status.wait:before{animation:none}}
 
 /* pick your AI */
-#clPick{margin-left:auto;flex:none}#clPick+#clConn{margin-left:6px}
-#clNote .ai-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
-#clNote .ai-pill{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s,transform .16s cubic-bezier(.23,1,.32,1)}
+#clPick{margin-left:auto;flex:none}
+#clNote .ai-pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+#clNote .ai-pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px 0 5px;border:1px solid var(--line2);background:var(--p1);color:var(--text);border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .16s var(--ease-out)}
 #clNote .ai-pill:active{transform:scale(.97)}
-#clNote .ai-pill.on{background:var(--acc);border-color:var(--acc);color:#111}
+@media (hover:hover) and (pointer:fine){#clNote .ai-pill:not(.on):hover{border-color:var(--acc)}}
+#clNote .ai-pill.on{background:var(--acc);border-color:var(--acc);color:var(--cta-ink,#0b0b0d)}
+.ai-mono{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;font:700 10px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:-.02em;color:var(--text);background:var(--p4);flex:none;text-transform:none}
+#clNote .ai-pill.on .ai-mono{background:rgba(0,0,0,.16);color:inherit}
+.chathd .ai-mono.lg{width:32px;height:32px;border-radius:10px;font-size:12px;background:var(--p4);box-shadow:inset 0 0 0 1px var(--line2)}
+.ai-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--p1);border:1px solid var(--line);margin-bottom:12px}
+.ai-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .15s ease,color .15s ease,transform .16s var(--ease-out)}
+.ai-seg button small{font-size:11px;font-weight:500;color:var(--dim)}
+.ai-seg button:active{transform:scale(.98)}
+.ai-seg button.on{background:var(--p3);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 1px 2px rgba(0,0,0,.25)}
+@media (hover:hover) and (pointer:fine){.ai-seg button:not(.on):hover{color:var(--text)}}
+#clNote .ai-body>*:first-child{margin-top:0}
+#clNote .ai-body{animation:aiIn .2s var(--ease-out)}@keyframes aiIn{from{opacity:0;transform:translateY(4px)}}
 #clNote .ai-key{display:flex;gap:6px;margin-top:8px}
-#clNote .ai-key input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--p1,#0d0d0d);color:var(--text);padding:0 10px;font:inherit;font-size:16px}
-#clNote .ai-key input:focus-visible,#clNote .ai-model select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#clNote .ai-key input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line2);background:var(--p1);color:var(--text);padding:0 10px;font:inherit;font-size:16px}
+#clNote .ai-key .btn{margin-top:0;height:36px}
 #clNote .ai-model{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mute)}
-#clNote .ai-model select{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--p1,#0d0d0d);color:var(--text);padding:0 8px;font:inherit;font-size:13px}
-#clNote .ai-err{color:#ff7a7a;margin:6px 0 0}
+#clNote .ai-model select{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--p1);color:var(--text);padding:0 8px;font:inherit;font-size:13px}
+#clNote .ai-err{color:#ff7a7a;margin:0 0 10px}
+#clNote .ai-ok{display:flex;align-items:center;gap:8px;color:var(--text);margin:0}#clNote .ai-ok i{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+#clNote a.btn{color:var(--cta-ink,#0b0b0d);text-decoration:none}
+@media (prefers-reduced-motion:reduce){#clNote .ai-body{animation:none}}
 </style>
 </head>
 <body>
@@ -287,7 +302,7 @@ button,.ibtn,.rbtn,.chip,.vchip,.tbtn,.seg button,.stcard,.mitem .add,.fxt .add,
     </section>
   </main>
   <aside id="right" aria-label="Claude">
-    <div class="chathd"><span class="av"><svg class="i"><use href="#i-spark"/></svg></span><div><b id="clName">Claude</b><div class="status" id="clStatus">Checking…</div></div><button class="btn sm" id="clPick" type="button">Change AI</button><button class="btn sm pri" id="clConn" type="button" hidden>Connect</button></div>
+    <div class="chathd"><span class="av ai-mono lg" id="clAv" data-ai="claude">Cl</span><div><b id="clName">Claude</b><div class="status" id="clStatus">Checking…</div></div><button class="btn sm" id="clPick" type="button">Change AI</button><button class="btn sm pri" id="clConn" type="button" hidden>Connect</button></div>
     <div id="clNote" hidden></div>
     <div id="chat" aria-live="polite"></div>
     <div class="sugg" id="sugg"></div>

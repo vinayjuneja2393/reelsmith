@@ -571,90 +571,102 @@ function thinking(text) {
 }
 /* is Claude on this page? Inside claude.ai: yes, with the viewer's account. Anywhere else (Vercel, a local file):
    through Claude Code on this computer, once its launcher is running (bridge.js) — the Connect button sets that up. */
-const CL = { on: false, checked: false, via: null, why: null, stage: 'idle', beat: 0, pick: false, busy: false, err: '' };
+const CL = { on: false, checked: false, via: null, why: null, stage: 'idle', pick: false, busy: false, err: '', beat: 0 };
 const AIC = () => window.AIConnect;
-const aiName = () => { const A = AIC(); return A && !A.selected.keyless ? A.selected.short : 'Claude'; };
+const aiName = () => { const A = AIC(); return A ? A.selected.short : 'Claude'; };
+const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
 const LIVE_URL = 'https://reelsmith-ai.vercel.app';
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#clPick')) { CL.pick = !CL.pick; CL.err = ''; renderClaude(); } });
+
 async function checkClaude() {
   CL.on = !!(window.ClaudeEdit && await window.ClaudeEdit.available().catch(() => false)); CL.checked = true;
   CL.via = CL.on ? (window.ClaudeEdit.via && window.ClaudeEdit.via()) || 'claude' : null;
   CL.why = CL.on ? 'ok' : await window.ClaudeEdit?.why?.().catch(() => 'runtime');
-  const B = window.RSBridge;
-  if (!CL.on && CL.why === 'runtime' && B) { const s = B.state(); CL.stage = s.launched ? 'waiting' : 'idle'; if (s.launched) startWatch(); }
+  const A = AIC(), eng = A && A.planEngine(), B = window.RSBridge;
+  if (!CL.on && eng && B && !(inClaude() && eng !== 'claude') && CL.why !== 'declined') {
+    const s = B.state(); if (!['signin', 'missing', 'old', 'unpaired', 'blocked'].includes(CL.stage)) CL.stage = s.launched ? 'waiting' : 'idle';
+    if (s.launched) startWatch(eng);
+  } else if (B) B.stop();
   renderClaude(); if (CL.on && CL.via === 'bridge') beat();
   if (!P.chat.length) renderChat();
 }
-function startWatch() {
+function startWatch(eng) {
   const B = window.RSBridge; if (!B) return;
   B.watch(async h => {
-    const prev = CL.stage;
-    if (h.ok && h.signedIn === false) CL.stage = 'signin';
-    else if (h.ok) { CL.stage = 'on'; await checkClaude(); if (CL.on) toast('Connected to Claude Code — Auto Edit now uses your Claude plan'); return; }
-    else if (h.why === 'unpaired') CL.stage = 'unpaired';
-    else { const perm = await B.permission(); CL.stage = perm === 'denied' ? 'blocked' : 'waiting'; }
+    const prev = CL.stage, e = B.engineOf(h, eng);
+    if (!h.ok) { if (h.why === 'unpaired') CL.stage = 'unpaired'; else { const perm = await B.permission(); CL.stage = perm === 'denied' ? 'blocked' : 'waiting'; } }
+    else if (!e || e.old) CL.stage = 'old';
+    else if (!e.found) CL.stage = 'missing';
+    else if (e.signedIn === false) CL.stage = 'signin';
+    else { CL.stage = 'on'; await checkClaude(); if (CL.on) { CL.pick = false; renderClaude(); toast(`${aiName()} connected — Auto Edit now uses your ${AIC().selected.plan.account} plan`); } return; }
     if (CL.stage !== prev) renderClaude();
-  });
+  }, 1500, eng);
 }
-function beat() {   // while connected through Claude Code, notice when its window is closed
+function beat() {   // while connected through the launcher, notice when its window is closed
   clearInterval(CL.beat); if (CL.via !== 'bridge') return;
-  CL.beat = setInterval(async () => { if (document.hidden || working) return; const h = await window.RSBridge.health(2500); if (!h.ok) { clearInterval(CL.beat); CL.on = false; CL.via = null; CL.stage = 'waiting'; renderClaude(); startWatch(); toast('Claude Code disconnected — the launcher window was closed'); } }, 8000);
+  CL.beat = setInterval(async () => { if (document.hidden || working) return; const h = await window.RSBridge.health(2500); if (!h.ok) { clearInterval(CL.beat); CL.on = false; CL.via = null; CL.stage = 'waiting'; renderClaude(); startWatch(AIC().planEngine()); toast(`${aiName()} disconnected — the launcher window was closed`); } }, 8000);
 }
-function connectClaude() {
-  const B = window.RSBridge; if (!B) return;
-  const s = B.state();
-  if (!s.launched || CL.stage === 'unpaired' || CL.stage === 'idle') { const l = B.download(); toast(B.os() === 'win' ? 'Launcher downloaded — double-click “Reelsmith Claude.cmd”' : 'Launcher downloaded'); CL.howTo = l.how; }
-  CL.stage = 'waiting'; renderClaude(); startWatch();
-}
-function renderClaude() {
-  const st = $('#clStatus'), btn = $('#clConn'), n = $('#clNote'), B = window.RSBridge;
-  st.className = 'status ' + (CL.on ? 'ok' : CL.stage === 'waiting' || CL.stage === 'signin' ? 'wait' : 'off');
-  const nm = $('#clName'); if (nm) nm.textContent = aiName();
-  const pk = $('#clPick'); if (pk) pk.textContent = CL.pick ? 'Done' : 'Change AI';
-  if (CL.via === 'ai' && CL.on) { st.className = 'status ok'; st.textContent = 'Connected · ' + AIC().label(); btn.hidden = true; $('#askT').placeholder = `Tell ${aiName()} what you want…`; if (!CL.pick) { n.hidden = true; n.innerHTML = ''; return; } n.hidden = false; n.innerHTML = aiPicker(); wireAiPicker(); return; }
-  if (AIC() && (!AIC().selected.keyless || CL.pick)) { st.className = 'status ' + (CL.on ? 'ok' : 'off'); st.textContent = CL.on ? (CL.via === 'bridge' ? 'Claude Code · your Claude plan' : 'Edits with your Claude account') : AIC().selected.keyless ? 'Not connected' : 'Set up ' + aiName(); btn.hidden = true; n.hidden = false; n.innerHTML = aiPicker(); wireAiPicker(); return; }
-  st.textContent = CL.on ? (CL.via === 'bridge' ? 'Claude Code · your Claude plan' : 'Edits with your Claude account') : CL.why === 'declined' ? 'Sign in to Claude to connect' : CL.stage === 'waiting' ? 'Waiting for Claude Code…' : CL.stage === 'signin' ? 'Sign in to Claude Code' : 'Not connected';
-  btn.hidden = CL.on || CL.why === 'declined' || !B;
-  btn.textContent = CL.stage === 'waiting' || CL.stage === 'signin' ? 'Waiting…' : 'Connect';
-  btn.classList.toggle('busy', CL.stage === 'waiting' || CL.stage === 'signin');
-  $('#askT').placeholder = CL.on ? 'Tell Claude what you want…' : 'e.g. make it 30 seconds, cut the false starts';
-  if (CL.on) { n.hidden = true; n.innerHTML = ''; return; }
-  n.hidden = false;
-  const open = `<a href="https://claude.ai/artifact/1bUMtTRrgNx4fKiiT8s4Zh" target="_blank" rel="noopener">open Reelsmith in Claude</a>`;
-  const other = `<div class="cc-alt">Or ${open}, or <button class="lnk" id="bBrief" type="button">copy a brief</button> for any Claude chat and paste its answer here.</div>`;
-  if (CL.why === 'declined') { n.innerHTML = `<b>Sign in to Claude to connect.</b> Claude edits with your own Claude account, so sign in (top right of this page), then send a message and allow it when asked.`; }
-  else if (!B) { n.innerHTML = `<b>This copy can't reach Claude.</b>` + other; }
-  else {
-    const win = B.os() === 'win', file = win ? 'Reelsmith Claude.cmd' : 'reelsmith-claude.cjs';
-    const head = { idle: '<b>Connect your Claude plan</b>', waiting: '<b class="cc-live"><i></i>Waiting for Claude Code…</b>', signin: '<b class="cc-live"><i></i>Claude Code found — sign in once</b>', unpaired: '<b>Another Reelsmith launcher is running</b>', blocked: '<b>Your browser blocked the connection</b>' }[CL.stage] || '<b>Connect your Claude plan</b>';
-    const body = {
-      idle: `<p>Auto Edit can use <b>Claude Code on this computer</b> with your own Claude plan — no API key, nothing extra to pay.</p><button class="btn pri full" id="bConn" type="button">${ic('spark')}Connect Claude Code</button><p class="cc-fine">Downloads a small launcher made for this page. Double-click it and keep its window open while you edit.</p>`,
-      waiting: `<ol class="cc-steps"><li>${win ? `Double-click <b>${file}</b> in your Downloads. If Chrome asks, choose <b>Keep</b>; if Windows asks, choose <b>Run</b> (or <b>More info → Run anyway</b>).` : esc(CL.howTo || B.launcher().how)}</li><li>The first time, it installs Claude Code if needed and asks you to sign in.</li><li>If the browser asks to let this site connect to <b>apps on this device</b>, click <b>Allow</b>.</li></ol><button class="lnk" id="bConn" type="button">Download the launcher again</button>`,
-      signin: `<p>Look at the launcher window: it opened a browser page to sign in to Claude Code with your Claude account. This connects as soon as you're signed in.</p>`,
-      unpaired: `<p>A launcher from another copy of Reelsmith is running. Get this page's launcher and double-click it — it pairs this page with the one that's running.</p><button class="btn pri full" id="bConn" type="button">${ic('dl')}Download the launcher</button>`,
-      blocked: `<p>Click the icon at the left of the address bar → <b>Site settings</b> → allow <b>Local network access</b> (apps on this device), then reload this page.</p>`
-    }[CL.stage] || '';
-    n.innerHTML = head + body + other;
-    const bc = $('#bConn'); if (bc) bc.onclick = connectClaude;
-  }
-  const bb = $('#bBrief'); if (bb) bb.onclick = async () => { if (!P.clips.length) return toast('Add your clips first'); await ensureAnalysed(); const t = window.ClaudeEdit.brief($('#askT').value || 'A strong, clean, engaging reel.'); try { await navigator.clipboard.writeText(t); toast('Brief copied — paste it into a Claude chat, then paste the answer here'); } catch (e) { $('#askT').value = t; $('#askT').select(); toast('Copy the brief from the message box'); } };
+function connectPlan() {
+  const B = window.RSBridge, A = AIC(), eng = A && A.planEngine(); if (!B || !eng) return;
+  const l = B.download(eng); CL.howTo = l.how;
+  toast(B.os() === 'win' ? 'Launcher downloaded — double-click “Reelsmith Connect.cmd”' : 'Launcher downloaded');
+  CL.stage = 'waiting'; renderClaude(); startWatch(eng);
 }
 
+function renderClaude() {
+  const A = AIC(), sel = A.selected, mode = A.mode(), plan = mode === 'plan' ? sel.plan : null;
+  const st = $('#clStatus'), btn = $('#clConn'), n = $('#clNote');
+  $('#clName').textContent = sel.name.replace(/ \(.*\)$/, '');
+  const av = $('#clAv'); if (av) { av.textContent = sel.mono; av.dataset.ai = sel.id; }
+  const pk = $('#clPick'); if (pk) { pk.textContent = CL.pick ? 'Done' : 'Change AI'; pk.hidden = !CL.on && !CL.pick; }
+  btn.hidden = true;
+  const waiting = plan && (CL.stage === 'waiting' || CL.stage === 'signin');
+  st.className = 'status ' + (CL.on ? 'ok' : waiting ? 'wait' : 'off');
+  st.textContent = CL.on ? 'Connected · ' + (CL.via === 'claude' ? 'your Claude account' : A.label().replace(/^[^·]+· /, ''))
+    : plan ? (CL.why === 'declined' && plan.engine === 'claude' ? 'Sign in to Claude to connect' : CL.stage === 'waiting' ? `Waiting for ${plan.app}…` : CL.stage === 'signin' ? `Sign in to ${plan.app}` : 'Not connected')
+    : mode === 'local' ? 'Set up Ollama' : 'Add your key';
+  $('#askT').placeholder = CL.on ? `Tell ${sel.short} what you want…` : 'e.g. make it 30 seconds, cut the false starts';
+  if (CL.on && !CL.pick) { n.hidden = true; n.innerHTML = ''; return; }
+  n.hidden = false; n.innerHTML = aiPicker(); wireAiPicker();
+}
 
 /* ---------- pick your AI ---------- */
 function aiPicker() {
-  const A = AIC(), sel = A.selected, c = A.config(sel.id);
-  const pills = A.PROVIDERS.map(p => `<button type="button" class="ai-pill${p.id === sel.id ? ' on' : ''}" data-ai="${p.id}">${esc(p.short)}</button>`).join('');
+  const A = AIC(), sel = A.selected, c = A.config(sel.id), mode = A.mode(), B = window.RSBridge;
+  const pills = A.PROVIDERS.map(p => `<button type="button" class="ai-pill${p.id === sel.id ? ' on' : ''}" data-ai="${p.id}" aria-pressed="${p.id === sel.id}"><span class="ai-mono" data-ai="${p.id}">${esc(p.mono)}</span>${esc(p.short)}</button>`).join('');
+  const seg = sel.plan ? `<div class="ai-seg" role="radiogroup" aria-label="How to connect ${esc(sel.short)}">
+      <button type="button" role="radio" data-mode="plan" aria-checked="${mode === 'plan'}" class="${mode === 'plan' ? 'on' : ''}">${esc(sel.plan.title)}<small>No key</small></button>
+      <button type="button" role="radio" data-mode="key" aria-checked="${mode === 'key'}" class="${mode === 'key' ? 'on' : ''}">API key<small>Pay per use</small></button></div>` : '';
   let body = '';
-  if (sel.keyless) body = `<p>${esc(sel.blurb)}</p>` + (CL.on ? '<p><b>Connected.</b> Ask away below.</p>' : `<button class="btn pri full" id="aiUseClaude" type="button">${ic('spark')}Connect Claude</button>`);
-  else if (CL.why === 'norelay' && !sel.local) body = `<p><b>${esc(sel.name)}</b> works on the live Reelsmith site. This copy runs inside Claude, which only allows Claude.</p><p><a href="${LIVE_URL}" target="_blank" rel="noopener">Open Reelsmith live</a></p>`;
-  else if (sel.local) body = `<p>${esc(sel.note)}</p><p><a href="${sel.keyUrl}" target="_blank" rel="noopener">Get Ollama</a></p>
+  if (mode === 'plan') body = planBody(sel.plan, B);
+  else if (CL.why === 'norelay' && mode === 'key') body = `<p><b>${esc(sel.short)} with a key</b> works on the live Reelsmith site. This copy runs inside Claude, which only lets pages talk to Claude.</p><a class="btn pri full" href="${LIVE_URL}/autoedit.html" target="_blank" rel="noopener">Open Reelsmith live</a>`;
+  else if (mode === 'local') body = `<p>${esc(sel.note)}</p><p><a href="${sel.keyUrl}" target="_blank" rel="noopener">Get Ollama</a></p>
       <button class="btn pri full" id="aiCheck" type="button">${CL.busy ? 'Checking…' : 'Find Ollama on this computer'}</button>${c.models ? modelSel(sel, c) : ''}`;
-  else body = `<p>Uses your own ${esc(sel.company)} key.${sel.note ? ' ' + esc(sel.note) : ''} <a href="${sel.keyUrl}" target="_blank" rel="noopener">Get a key</a></p>
-      <div class="ai-key"><input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="Paste your key (${esc(sel.keyHint || '')})" value="${c.key ? '••••••••' + esc(c.key.slice(-4)) : ''}"><button class="btn sm pri" id="aiSave" type="button">${CL.busy ? 'Checking…' : c.key ? 'Check again' : 'Connect'}</button></div>
+  else body = `<p>Uses your own ${esc(sel.company)} API key, billed by ${esc(sel.company)}.${sel.note ? ' ' + esc(sel.note) : ''} <a href="${sel.keyUrl}" target="_blank" rel="noopener">Get a key</a></p>
+      <div class="ai-key"><input type="password" id="aiKey" autocomplete="off" spellcheck="false" aria-label="${esc(sel.company)} API key" placeholder="Paste your key (${esc(sel.keyHint || '')})" value="${c.key ? '••••••••' + esc(c.key.slice(-4)) : ''}"><button class="btn sm pri" id="aiSave" type="button">${CL.busy ? 'Checking…' : c.key ? 'Check again' : 'Connect'}</button></div>
       ${c.models ? modelSel(sel, c) : ''}
       <p class="cc-fine">Your key stays in this browser. Requests go to ${esc(sel.company)} through Reelsmith's relay, which stores nothing.${c.key ? ` <button class="lnk" id="aiForget" type="button">Remove key</button>` : ''}</p>`;
-  return `<b>Pick your AI</b><div class="ai-pills">${pills}</div>${CL.err ? `<p class="ai-err">${esc(CL.err)}</p>` : ''}${body}`;
+  return `<b>Pick your AI</b><div class="ai-pills">${pills}</div>${seg}${CL.err ? `<p class="ai-err" role="alert">${esc(CL.err)}</p>` : ''}<div class="ai-body">${body}</div>`;
+}
+function planBody(pl, B) {
+  if (CL.on) return `<p class="ai-ok"><i></i>Connected with your ${esc(pl.account)} plan. Ask away below.</p>`;
+  if (pl.engine === 'claude' && inClaude()) return CL.why === 'declined' ? `<p><b>Sign in to Claude to connect.</b> Claude edits with your own Claude account: sign in (top right of this page), then send a message and allow it when asked.</p>` : `<p>${esc(pl.blurb)}</p>`;
+  if (inClaude() || !B) return `<p>${esc(pl.blurb)}</p><p>Inside Claude, only Claude can run. Open Reelsmith live to use your ${esc(pl.account)} plan.</p><a class="btn pri full" href="${LIVE_URL}/autoedit.html" target="_blank" rel="noopener">Open Reelsmith live</a>`;
+  const win = B.os() === 'win', file = win ? 'Reelsmith Connect.cmd' : 'reelsmith-connect.cjs';
+  const again = `<button class="lnk" id="bConn" type="button">Download the launcher again</button>`;
+  const firstRun = pl.engine === 'codex' ? 'The first time, it installs Codex if needed and opens a browser page to sign in with your ChatGPT account.'
+    : pl.engine === 'google' ? 'The first time, install Google’s Antigravity CLI and sign in with Google once (the launcher shows you how).'
+    : 'The first time, it installs Claude Code if needed and asks you to sign in with your Claude account.';
+  const steps = `<ol class="cc-steps"><li>${win ? `Double-click <b>${file}</b> in your Downloads. If Chrome asks, choose <b>Keep</b>; if Windows asks, choose <b>Run</b> (or <b>More info → Run anyway</b>).` : esc(CL.howTo || B.launcher(pl.engine).how)}</li><li>${firstRun}</li><li>If the browser asks to let this site connect to <b>apps on this device</b>, click <b>Allow</b>.</li></ol>`;
+  return ({
+    idle: `<p>${esc(pl.blurb)} No API key, nothing extra to pay.</p><button class="btn pri full" id="bConn" type="button">${ic('spark')}Connect my ${esc(pl.account)} plan</button><p class="cc-fine">Downloads a small launcher made for this page. Double-click it and keep its window open while you edit.</p>`,
+    waiting: `<p class="cc-live"><i></i>Waiting for ${esc(pl.app)}…</p>${steps}${again}`,
+    signin: `<p class="cc-live"><i></i>${esc(pl.app)} found — sign in once</p><p>Look at the launcher window: it opened a browser page to sign in with your ${esc(pl.account)} account. This connects as soon as you're signed in.</p>`,
+    missing: `<p><b>${esc(pl.app)} isn't on this computer yet.</b> ${pl.engine === 'google' ? 'Get it from <a href="https://antigravity.google/download" target="_blank" rel="noopener">antigravity.google/download</a>, open it once and sign in with Google, then close the launcher window and double-click it again.' : 'Close the launcher window, download it again below and double-click it: it offers to install ' + esc(pl.app) + '.'}</p>${again}`,
+    old: `<p><b>Your launcher is an older version</b> that only knows Claude. Close its window, then get the new one and double-click it.</p><button class="btn pri full" id="bConn" type="button">${ic('dl')}Download the new launcher</button>`,
+    unpaired: `<p>A launcher from another copy of Reelsmith is running. Get this page's launcher and double-click it — it pairs this page with the one that's running.</p><button class="btn pri full" id="bConn" type="button">${ic('dl')}Download the launcher</button>`,
+    blocked: `<p><b>Your browser blocked the connection.</b> Click the icon at the left of the address bar → <b>Site settings</b> → allow <b>Local network access</b> (apps on this device), then reload this page.</p>`,
+  })[CL.stage] || `<p>${esc(pl.blurb)}</p><button class="btn pri full" id="bConn" type="button">${ic('spark')}Connect my ${esc(pl.account)} plan</button>`;
 }
 function modelSel(p, c) {
   const list = (c.models || []).slice(0, 400);
@@ -662,13 +674,16 @@ function modelSel(p, c) {
 }
 function wireAiPicker() {
   const A = AIC(), sel = A.selected;
-  $$('#clNote [data-ai]').forEach(b => b.onclick = async () => { A.select(b.dataset.ai); CL.err = ''; CL.on = false; CL.via = null; await checkClaude(); });
-  const done = async (fn) => { CL.busy = true; CL.err = ''; renderClaude(); try { await fn(); await checkClaude(); if (CL.on) { CL.pick = false; toast(`${aiName()} connected · ${A.config(A.selected.id).model}`); } } catch (e) { CL.err = e.message || String(e); } finally { CL.busy = false; renderClaude(); } };
+  const reset = async () => { CL.err = ''; CL.on = false; CL.via = null; CL.stage = 'idle'; clearInterval(CL.beat); if (window.RSBridge) window.RSBridge.stop(); await checkClaude(); };
+  $$('#clNote .ai-pill').forEach(b => b.onclick = () => { if (b.dataset.ai === sel.id) return; A.select(b.dataset.ai); reset(); });
+  $$('#clNote [data-mode]').forEach(b => b.onclick = () => { if (A.mode() === b.dataset.mode) return; A.setMode(sel.id, b.dataset.mode); reset(); });
+  const done = async fn => { CL.busy = true; CL.err = ''; renderClaude(); try { await fn(); await checkClaude(); if (CL.on) { CL.pick = false; toast(`${aiName()} connected · ${A.config(A.selected.id).model}`); } } catch (e) { CL.err = e.message || String(e); } finally { CL.busy = false; renderClaude(); } };
   const save = $('#aiSave'); if (save) save.onclick = () => { const v = $('#aiKey').value.trim(); if (v && !v.startsWith('••••')) A.setKey(sel.id, v); else if (!A.config(sel.id).key) { CL.err = 'Paste your key first'; return renderClaude(); } done(() => A.models(sel.id)); };
+  const key = $('#aiKey'); if (key) key.onkeydown = e => { if (e.key === 'Enter') save.click(); };
   const chk = $('#aiCheck'); if (chk) chk.onclick = () => done(() => A.models(sel.id));
   const ms = $('#aiModel'); if (ms) ms.onchange = async () => { A.setModel(sel.id, ms.value); await checkClaude(); toast(`${aiName()} will use ${ms.value}`); };
-  const fg = $('#aiForget'); if (fg) fg.onclick = async () => { A.forget(sel.id); CL.on = false; await checkClaude(); toast('Key removed from this browser'); };
-  const uc = $('#aiUseClaude'); if (uc) uc.onclick = () => { CL.pick = false; renderClaude(); if (window.RSBridge && CL.why === 'runtime') connectClaude(); };
+  const fg = $('#aiForget'); if (fg) fg.onclick = async () => { A.forgetKey(sel.id); CL.on = false; await checkClaude(); toast('Key removed from this browser'); };
+  const bc = $('#bConn'); if (bc) bc.onclick = connectPlan;
 }
 
 /* ---------- versions ---------- */
@@ -740,7 +755,7 @@ $$('#mobTabs button').forEach(b => b.onclick = () => mobTab(b.dataset.m));
 
 /* ---------- boot ---------- */
 (async () => {
-  applyAspect(); renderAll(); $('#clConn').onclick = connectClaude; checkClaude();
+  applyAspect(); renderAll(); $("#clConn").onclick = connectPlan; checkClaude();
   try { await R.loadFonts('vendor/fonts/'); await K.loadFonts(''); } catch (e) {}
   await restore(); planDirty(); renderAll(); if (P.clips.length) seek(0); else draw();
 })();
