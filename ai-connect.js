@@ -75,7 +75,7 @@
     const id = S.sel, p = byId(id), c = cfg(id); let text = '';
     const push = t => { text += t; if (opts.onText) opts.onText({ text }); };
     if (p.local) {
-      const r = await fetch('http://localhost:11434/api/chat', { method: 'POST', body: JSON.stringify({ model: c.model, messages: msgs, stream: true }) }).catch(() => null);
+      const r = await fetch('http://localhost:11434/api/chat', { method: 'POST', body: JSON.stringify({ model: c.model, messages: msgs, stream: true, options: { num_ctx: 16384 } }) }).catch(() => null);
       if (!r || !r.ok) throw new Error('Ollama didn’t answer. Is it running with OLLAMA_ORIGINS=* ?');
       const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
       for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) try { const o = JSON.parse(l); if (o.message && o.message.content) push(o.message.content); } catch (e) {} } }

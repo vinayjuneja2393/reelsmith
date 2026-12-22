@@ -150,7 +150,7 @@ function plan() {
     words.forEach((w, i) => { const pv = words[i - 1], clean = String(w.w).replace(/[^\p{L}\p{N}]/gu, ''); const emph = /[!?]$/.test(w.w) || (pv && w.s - pv.e > .22) || clean.length >= 8 || /^\d/.test(clean); if (emph && w.s - lastZ >= gap && w.s > 1.4 && w.s < D - 1.2) { zooms.push(w.s); lastZ = w.s; } }); }
   let hook = ''; if (s.hook) { hook = s.hookText.trim(); if (!hook) { const first = []; for (const w of words) { first.push(w.w); if (/[.!?]$/.test(w.w) || first.length >= 7) break; } hook = first.join(' ').replace(/[.,!?;:]+$/, ''); } hook = hook.toUpperCase(); }
   const fx = []; const accent = s.capAccent || '';
-  if (s.cap && words.length && R.FX[s.capType]) { const p = { style: s.capStyle, size: s.capSize }; if (s.capType === 'pop-captions') { p.y = s.capY; p.upper = s.capUpper; if (accent) p.hi = accent; } else { if ('y' in R.FX[s.capType].params) p.y = s.capY; p.case = s.capUpper ? 'upper' : 'auto'; if (accent) p.accent = accent; } fx.push({ id: 'cap', type: s.capType, start: 0, end: D, lane: 0, params: p }); }
+  if (s.cap && words.length && R.FX[s.capType]) { const p = { style: s.capStyle, size: s.capSize }; if (s.capType === 'pop-captions') { p.y = s.capY; p.upper = s.capUpper; if (accent) p.hi = accent; } else { if ('y' in R.FX[s.capType].params) p.y = s.capY; p.case = s.capUpper ? 'upper' : 'auto'; if (accent) p.accent = accent; } if (s.capOwn && s.capSet) Object.assign(p, s.capSet); fx.push({ id: 'cap', type: s.capType, start: 0, end: D, lane: 0, params: p }); }
   if (hook) { const pr = (K.PRESETS.find(x => x.id === s.hookStyle) || K.PRESETS[0]).s; fx.push({ id: 'hook', type: 'kit-text', start: 0, end: Math.min(2.8, D), lane: 2, params: Object.assign({}, pr, { text: hook, x: .5, y: s.capY < .5 ? .78 : .2, w: .86, size: Math.min(pr.size || 96, 140), anim: 'pop', out: 'fade' }) }); }
   zooms.forEach((z, i) => fx.push({ id: 'z' + i, type: 'punch-in', start: Math.max(0, z - .05), end: Math.min(D, z + 1.3), lane: 3, params: { amount: 1.15 } }));
   if (s.progress) fx.push({ id: 'pb', type: 'progress-bar', start: 0, end: D, lane: 4, params: {} });
@@ -158,7 +158,7 @@ function plan() {
   const total = P.clips.reduce((a, c) => a + (MED[c.id]?.ready ? (c.type === 'image' ? (c.dur || 3) : (c.dur || 0)) : 0), 0);
   const counts = { filler: 0, repeat: 0, manual: 0, length: 0 }; for (const arr of Object.values(why)) for (const r of arr) if (counts[r] !== undefined) counts[r]++;
   let pauses = 0; for (let i = 1; i < segs.length; i++) if (segs[i].c === segs[i - 1].c) pauses++;
-  PL = { segs, words, D, fx, why, zooms, frameAt, hook, total, counts, pauses }; const dsc = P.director?.on && P.director.mode === 'scenes'; if (P.studio?.on && !dsc && typeof studioDecorate === 'function') studioDecorate(PL); if (P.director?.on && typeof directorDecorate === 'function') directorDecorate(PL); return PL;
+  PL = { segs, words, D, fx, why, zooms, frameAt, hook, total, counts, pauses }; const dsc = P.director?.on && P.director.mode === 'scenes'; if (P.studio?.on && !dsc && typeof studioDecorate === 'function') studioDecorate(PL); if (P.director?.on && typeof directorDecorate === 'function') directorDecorate(PL); aiDecorate(PL); return PL;
 }
 function segAt(t) { const p = plan(); let lo = 0, hi = p.segs.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (p.segs[mid].start <= t) lo = mid; else hi = mid - 1; } return p.segs[lo]; }
 function placeFor(g, t) {
@@ -185,25 +185,25 @@ function stopAll() { for (const m of Object.values(MED)) if (m.el && m.el.pause)
 function play() {
   const p = plan(); if (!p.segs.length) return; if (T >= p.D - .05) T = 0; playing = true; $('#playB').innerHTML = ic('pause'); startSeg();
   if (P.music && MED[P.music.id]) { musicEl = musicEl || new Audio(); if (musicEl.src !== MED[P.music.id].url) musicEl.src = MED[P.music.id].url; musicEl.loop = true; musicEl.volume = clamp(P.s.music * 1.6); try { musicEl.currentTime = T % (musicEl.duration || 1e9); } catch (e) {} musicEl.play().catch(() => {}); }
-  if (typeof dirVoPlay === 'function') dirVoPlay(T);
+  if (typeof dirVoPlay === 'function') dirVoPlay(T); sfxStart(T);
   const loop = () => { if (!playing) return; const g = curG;
     if (g.c.type === 'video') { const v = MED[g.c.id].el; T = g.start + (v.currentTime - g.in); if (v.currentTime >= g.out - .03 || v.ended) next(); }
     else { T = g.start + (performance.now() - imgT0) / 1000; if (T >= g.start + (g.out - g.in)) next(); }
-    if (playing) { render(T); $('#tc').textContent = `${fmt(T)} / ${fmt(plan().D)}`; $('#scrub').value = T; markWord(); markBeat(); requestAnimationFrame(loop); } };
+    if (playing) { render(T); sfxTick(T); $('#tc').textContent = `${fmt(T)} / ${fmt(plan().D)}`; $('#scrub').value = T; markWord(); markBeat(); requestAnimationFrame(loop); } };
   const next = () => { const p2 = plan(), i = p2.segs.indexOf(curG); if (i < 0 || i >= p2.segs.length - 1) { pause(); T = 0; seek(0); return; } T = p2.segs[i + 1].start + .001; startSeg(); };
   requestAnimationFrame(loop);
 }
 function startSeg() { const g = curG = segAt(T); stopAll(); if (g.c.type === 'video') { const v = MED[g.c.id].el; v.muted = false; v.volume = 1; v.currentTime = g.in + (T - g.start); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else imgT0 = performance.now() - (T - g.start) * 1000; }
-function pause() { playing = false; stopAll(); if (musicEl) musicEl.pause(); if (typeof dirVoPause === 'function') dirVoPause(); $('#playB').innerHTML = ic('play'); }
+function pause() { playing = false; stopAll(); sfxStop(); if (musicEl) musicEl.pause(); if (typeof dirVoPause === 'function') dirVoPause(); $('#playB').innerHTML = ic('play'); }
 $('#playB').onclick = () => playing ? pause() : play();
 $('#scrub').oninput = e => { pause(); seek(+e.target.value); };
 addEventListener('keydown', e => { if (e.target.matches('input,textarea,select')) return; if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); } });
 
 /* ---------- versions + chat ---------- */
 function say(who, text, v, acts) { P.chat.push({ who, text, v, acts: !!acts, at: Date.now() }); if (P.chat.length > 200) P.chat.splice(0, P.chat.length - 200); save(); renderChat(true); }
-function snap() { return { s: clone(P.s), manual: clone(P.manual), studio: P.studio ? clone(P.studio) : null, dir: P.director ? { on: !!P.director.on, mode: P.director.mode, picks: clone(P.director.picks || {}) } : null, off: P.clips.map(c => [c.id, !!c.off]) }; }
+function snap() { return { s: clone(P.s), manual: clone(P.manual), studio: P.studio ? clone(P.studio) : null, ai: clone(P.ai || null), dir: P.director ? { on: !!P.director.on, mode: P.director.mode, picks: clone(P.director.picks || {}) } : null, off: P.clips.map(c => [c.id, !!c.off]) }; }
 function makeVersion(note) { const n = (P.versions[P.versions.length - 1]?.n || 0) + 1; P.versions.push(Object.assign({ n, note, at: Date.now(), file: null, dur: 0 }, snap())); P.cur = P.versions.length - 1; save(); renderVersions(); return n; }
-function useVersion(i) { const v = P.versions[i]; if (!v) return; pause(); P.cur = i; P.s = Object.assign(clone(DEF), clone(v.s)); P.manual = clone(v.manual);
+function useVersion(i) { const v = P.versions[i]; if (!v) return; pause(); P.cur = i; P.s = Object.assign(clone(DEF), clone(v.s)); P.manual = clone(v.manual); P.ai = v.ai ? clone(v.ai) : null;
   if (v.studio !== undefined) P.studio = Object.assign(STDEF(), v.studio ? clone(v.studio) : {}); if (v.dir) P.director = Object.assign(DRDEF(), P.director || {}, clone(v.dir));
   if (v.off) { const m = new Map(v.off); P.clips.forEach(c => { if (m.has(c.id)) c.off = m.get(c.id); }); }
   const asp = cv.width + 'x' + cv.height; planDirty(); const [w, h] = R.ASPECTS[P.s.aspect]; if (asp !== w + 'x' + h) applyAspect(); save(); renderAll(); seek(0); }
@@ -285,7 +285,7 @@ function interpret(text) {
   if (on(/\bsquare\b|1:1/)) { s.aspect = '1:1'; did.push('square 1:1'); hit = true; } else if (on(/4:5|portrait post|feed post/)) { s.aspect = '4:5'; did.push('4:5 feed format'); hit = true; } else if (on(/16:9|landscape|youtube|horizontal/)) { s.aspect = '16:9'; did.push('16:9 landscape'); hit = true; } else if (on(/9:16|vertical|tiktok|story format/)) { s.aspect = '9:16'; did.push('9:16 vertical'); hit = true; }
   if (on(/\b(match|copy|like)\b.*\b(reference|ref|that reel|this reel|the reel i)/) || on(/reference/)) { if (P.ref) { s.matchRef = !on(/\b(stop|don't|no)\b/); did.push(s.matchRef ? `matched the reference pacing (a change every ${P.ref.asl.toFixed(1)}s${s.maxLen ? '' : `, about ${Math.round(P.ref.dur)}s long`})` : 'stopped matching the reference'); } else did.push('add a reference reel on the left and I\'ll match its pacing'); hit = true; }
   if (on(/move (me|frame|subject|crop)\s*(left)|frame left/)) { s.frameX = +clamp(s.frameX + .08, -.4, .4).toFixed(2); did.push('framing moved'); hit = true; } else if (on(/move (me|frame|subject|crop)\s*(right)|frame right/)) { s.frameX = +clamp(s.frameX - .08, -.4, .4).toFixed(2); did.push('framing moved'); hit = true; }
-  if (!hit && on(/\b(make|edit|create|cut|render|build|do|go|start|reel|video|clip|short|first version)\b/)) { hit = true; did.push(P.versions.length ? 'made a fresh cut' : 'made a first cut'); }
+  if (!hit && /^(ok |okay |please |pls |just |can you )*(make|edit|create|cut|render|build|go|start)( (me|my|a|an|the|this|it|first|new|full|good|nice|great|version|reel|video|edit|clip|short|now|for|instagram|please|pls|bro|yaar))*[.! ]*$/.test(t)) { hit = true; did.push(P.versions.length ? 'made a fresh cut' : 'made a first cut'); }
   return { hit, did };
 }
 async function ensureAnalysed() { if (P.clips.some(c => c.type === 'video' && !c.words && MED[c.id]?.ready)) await transcribeAll(); if (P.clips.some(c => c.type === 'video' && !c.cxDone && MED[c.id]?.ready)) await findSubjects(); planDirty(); }
@@ -296,16 +296,17 @@ async function handle(text) {
   if (CE && CE.looksLikePlan(text)) return pastedPlan(text);
   if (/\b(premiere|resolve|final cut|fcpxml|\bedl\b|nle)\b/i.test(text) && typeof dirNLE === 'function') { say('you', text.trim()); dirNLE(/final cut|fcpxml/i.test(text) ? 'fcpxml' : 'edl'); return say('ed', 'Timeline saved for your editing app. It points at your original clips — keep them in a “sources” folder next to it (the project download packs both).'); }
   if (/^\s*(undo|go back|previous( version)?|revert)\s*[.!]?\s*$/i.test(text)) { say('you', text.trim()); if (P.cur > 0) { useVersion(P.cur - 1); return say('ed', `Back to v${P.versions[P.cur].n}.`); } return say('ed', 'There is no earlier version yet.'); }
-  if (CL.on && !(window.RSAsk && P.clips.length && RSAsk.parse(text, { D: 30 }).any)) return claudeTurn(text);
+  if (CL.on) return claudeTurn(text);   // a connected AI hears every message, never a keyword matcher
   say('you', text.trim());
   if (!P.clips.length) return say('ed', 'Add your clips first — press “Add clips” or drop them on the left. Talking clips work best.');
   working = true; try {
     await ensureAnalysed();
-    const asp = P.s.aspect, r = interpret(text); if (r.noVersion) { say('ed', r.reply); return; }
+    const asp = P.s.aspect, r = await offline(text); if (r.noVersion) { say('ed', r.reply); return; }
     if (P.s.aspect !== asp) applyAspect();
-    if (!r.hit) { say('ed', 'I didn\'t catch a change there. Things I understand here:\n• “make a 30s reel”, “shorter”, “tighter cuts”\n• “cut the false starts”, “remove ums”\n• “hook: I fixed my website in 3 days”\n• “bigger captions at the top”, “yellow highlight”\n• “remove \"you know what\"”, “start at \"so here\"”\n• “more zooms”, “music quieter”, “square”\n• “Q&A sticker in the first 3 seconds”, “poll at the end: Which one? / A / B”, “remove the stickers”\n• any preset by name — “add Swiss Headline”, “Hop Chip captions”'); return; }
-    planDirty(); const n = makeVersion(r.did.join(', ')); renderAll(); seek(0);
-    say('ed', `${r.did.map(x => x[0].toUpperCase() + x.slice(1)).join('. ')}. ${summary()}${plan().hook ? `\nHook: “${plan().hook}”.` : ''}`, n, true);
+    const hint = CL.on ? '' : `\n\nNo AI is connected, so I only catch simple requests. Connect one at the top of this chat and you can talk normally.`;
+    if (!r.did.length) { say('ed', `I didn't get ${r.left.length ? `“${r.left.join('”, “')}”` : 'that'}.${hint || ' Try saying it another way.'}`); return; }
+    planDirty(); const n = makeVersion(r.did.join(', ').slice(0, 90)); renderAll(); seek(0);
+    say('ed', `${r.did.map(x => x[0].toUpperCase() + x.slice(1)).join('. ')}. ${summary()}${r.left.length ? `\nI didn't get: “${r.left.join('”, “')}”.${hint}` : ''}`, n, true);
   } catch (e) { console.error(e); say('ed', 'Something went wrong: ' + (e.message || e)); } finally { working = false; busy(null); }
 }
 /* one turn with Claude: it reads the transcript (and what's built so far) and sends back a full plan, which the app builds */
@@ -318,15 +319,18 @@ async function claudeTurn(text) {
     await ensureAnalysed(); busy(null);
     const who = aiName();
     thinking(P.versions.length ? `${who} is changing the edit…` : `${who} is reading the transcript and planning the edit…`);
-    const { plan: pl } = await window.ClaudeEdit.ask(text, part => { const n = (part.match(/"at"\s*:/g) || []).length; if (n) thinking(`${who} is planning the edit… ${n} beat${n > 1 ? 's' : ''} so far`); });
-    thinking('Building it…'); await applyPlan(pl);
-    const p = plan(), g = (p.beats || []).filter(b => b.g && b.g !== 'none').length, n = makeVersion(`${aiName()}: ${text.trim().slice(0, 60)}`);
-    thinking(null); renderAll(); seek(0); setLow('board');
-    const why = (pl.why || []).map(x => '• ' + x).join('\n');
-    say('ed', `${p.D.toFixed(1)}s · ${g} graphic${g === 1 ? '' : 's'}${pl.hook ? ` · hook “${pl.hook}”` : ''}${pl.music && pl.music.mood !== 'none' ? ` · ${pl.music.mood} music` : ''}${why ? '\n' + why : ''}\nPlay it, click any beat in the storyboard, or tell me what to change.`, n, true);
+    const CE = window.ClaudeEdit, seen = part => { const n = (part.match(/"(?:fx|at)"\s*:/g) || []).length; if (n > 1) thinking(`${who} is editing… ${n} changes so far`); };
+    const ed = await CE.ask(text, seen), keys = Object.keys(ed).filter(k => k !== 'reply');
+    if (!keys.length) { thinking(null); return say('ed', ed.reply || 'Tell me what to change.'); }
+    thinking('Building it…'); const before = snap(), res = await applyEdit(ed); let left = res.problems;
+    if (left.length) { thinking(`Fixing ${left.length === 1 ? 'one thing' : left.length + ' things'} that didn't fit…`); try { const r2 = await applyEdit(await CE.repair(text, left)); left = r2.problems.concat(r2.did.length < left.length ? left : []); res.did.push(...r2.did); } catch (e) { console.warn(e); } }
+    left = plainProblems(left); thinking(null);
+    if (!res.did.length) { restoreSnap(before); return say('ed', `I couldn't make that change${left.length ? ': ' + left.join('; ') : ''}. Tell me the moment or the words it should happen on.`); }
+    const p = plan(), n = makeVersion(text.trim().slice(0, 70)); renderAll(); seek(res.from || 0); setLow('board');
+    say('ed', `${ed.reply ? ed.reply + '\n' : ''}${[...new Set(res.did)].map(x => '• ' + x).join('\n')}\n${fmt(p.D)} long now.${left.length ? '\nCheck this part, it may not be right: ' + left.join('; ') + '.' : ''}`, n, true);
   } catch (e) {
     console.error(e); thinking(null); busy(null);
-    const m = e && /^bridge_/.test(e.code || '') ? e.message : e && e.code === 'rate_limited' ? (e.message && CL.via === 'bridge' ? e.message : 'Claude is busy right now — try again in a minute.') : e && e.code === 'not_granted' ? 'Claude needs your OK to help here — allow it when asked, then send again.' : e && e.code === 'unavailable' ? `${aiName()} isn't connected yet. Pick your AI at the top of this panel.` : CL.via === 'ai' ? (e.message || 'The AI didn\'t answer. Try again.') : `That didn't work: ${e && e.message || e}. Try again, or say it another way.`;
+    const m = e && /^bridge_/.test(e.code || '') ? e.message : e && e.code === 'rate_limited' ? (e.message && CL.via === 'bridge' ? e.message : 'Claude is busy right now — try again in a minute.') : e && e.code === 'not_granted' ? 'Claude needs your OK to help here — allow it when asked, then send again.' : e && e.code === 'unavailable' ? `${aiName()} isn't connected yet. Pick your AI at the top of this panel.` : CL.via === 'ai' ? (e.message || 'The AI didn\'t answer. Try again.') : e && e.code === 'no_plan' ? `${aiName()}'s answer came through broken twice. Send it once more, or pick a stronger model under Change AI.` : `That didn't work: ${e && e.message || e}. Try again, or say it another way.`;
     if (e && (e.code === 'unavailable' || /^bridge_/.test(e.code || ''))) { CL.on = false; checkClaude(); }
     say('ed', m);
   } finally { working = false; $('#askT').disabled = false; }
@@ -334,8 +338,8 @@ async function claudeTurn(text) {
 /* a plan pasted from a Claude chat (copy-brief flow on copies without Claude) */
 async function pastedPlan(text) {
   say('you', 'Pasted a plan from Claude'); if (!P.clips.length) return say('ed', 'Add the same clips first, then paste the plan again.');
-  working = true; try { await ensureAnalysed(); const pl = window.ClaudeEdit.usePasted(text); await applyPlan(pl); const p = plan(), n = makeVersion('Plan from Claude'); renderAll(); seek(0); setLow('board');
-    say('ed', `Built Claude's plan: ${p.D.toFixed(1)}s${pl.hook ? ` · hook “${pl.hook}”` : ''}.${(pl.why || []).length ? '\n' + pl.why.map(x => '• ' + x).join('\n') : ''}`, n, true); }
+  working = true; try { await ensureAnalysed(); const ed = window.ClaudeEdit.usePasted(text), res = await applyEdit(ed), p = plan(), n = makeVersion('Pasted edit'); renderAll(); seek(0); setLow('board');
+    say('ed', `${ed.reply ? ed.reply + '\n' : ''}${res.did.map(x => '• ' + x).join('\n')}\n${fmt(p.D)} long now.${res.problems.length ? '\nNot done: ' + plainProblems(res.problems).join('; ') + '.' : ''}`, n, true); }
   catch (e) { console.error(e); say('ed', 'That plan didn\'t fit these clips: ' + (e.message || e)); } finally { working = false; busy(null); }
 }
 $('#ask').onsubmit = e => { e.preventDefault(); const t = $('#askT').value; if (!t.trim()) return; $('#askT').value = ''; growAsk(); handle(t); };
@@ -372,7 +376,7 @@ async function exportVersion(o) {
     const list = []; for (const g of p.segs) { if (g.c.type !== 'video') continue; let buf = await audioOf(g.c); if (!buf) continue; if (P.s.clean) { const m = MED[g.c.id]; if (!m.clean) { busy('Cleaning your voice…', 0); m.clean = await (await import('./audio.js')).denoise(buf, 1, f => busy('Cleaning your voice…', f)); } buf = m.clean; } list.push({ start: g.start, in: g.in, out: g.out, speed: 1, volume: 1, track: 'video', buf }); }
     if (P.music && P.s.music > 0) { const mm = MED[P.music.id]; let mb = mm.ab; if (mb === undefined) { try { mb = mm.ab = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await mm.blob.arrayBuffer()); } catch (e) { mb = mm.ab = null; } } if (mb) for (let st = 0; st < p.D; st += mb.duration) list.push({ start: st, in: 0, out: Math.min(mb.duration, p.D - st), speed: 1, volume: P.s.music, track: 'audio', buf: mb }); }
     if (typeof dirAudio === 'function') list.push(...await dirAudio(p));
-    const stv = P.studio?.on ? studioVoice(p, list) : null; if (P.studio?.on) list.push(...await studioSfx(p));
+    const stv = P.studio?.on ? studioVoice(p, list) : null; list.push(...await studioSfx(p));
     let mix = list.length ? await (await import('./audio.js')).renderMix(p.D, list, { enhance: P.s.enhance, duck: P.s.duck, duckAmt: .75, normalize: P.s.normalize && !((P.studio?.on || P.director?.on) && P.studio?.loud != null), fadeIn: .3, fadeOut: 1.2 }) : null;
     let loudInfo = null; if ((P.studio?.on || P.director?.on) && mix) { const r2 = studioLoud(mix); mix = r2.mix; loudInfo = r2.info; }
     let ac = null; if (mix && 'AudioEncoder' in window) for (const [cd, mc] of (webm ? [['opus', 'A_OPUS']] : [['mp4a.40.2', 'aac'], ['opus', 'opus']])) { try { if ((await AudioEncoder.isConfigSupported({ codec: cd, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 })).supported) { ac = { cd, mc }; break; } } catch (e) {} }
@@ -523,7 +527,7 @@ function renderLeft() {
   const bindS = (id, fn) => $$(`#${id} [data-v]`).forEach(b => b.onclick = () => { $$(`#${id} [data-v]`).forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); });
   bindS('sZoom', v => upd(() => { P.s.zooms = v; }));
   bindS('sAsp', v => { P.s.aspect = v; P.clips.forEach(c => c.cxDone = false); applyAspect(); touchVersion(); findSubjects().then(() => { planDirty(); renderBoard(); draw(); }); draw(); });
-  $('#selCap').onchange = e => { const [t, st] = e.target.value.split('|'); upd(() => { P.s.capType = t; P.s.capStyle = st; P.s.cap = true; }); renderLeft(); };
+  $('#selCap').onchange = e => { const [t, st] = e.target.value.split('|'); upd(() => { P.s.capType = t; P.s.capStyle = st; P.s.cap = true; P.s.capOwn = true; P.s.capSet = null; }); renderLeft(); };
   $('#iHook').onchange = e => upd(() => { P.s.hookText = e.target.value; P.s.hook = true; });
   $$('details.grp').forEach(d => d.ontoggle = () => { openG[d.dataset.g] = d.open; LS.set('rs.auto.open2', JSON.stringify(openG)); });
 }
@@ -560,9 +564,9 @@ function renderChat(animateLast) {
 }
 function renderSugg() {
   const has = P.versions.length > 0, clips = P.clips.length > 0;
-  const list = !clips ? [] : !has ? ['Make my reel', 'Make it 30 seconds', 'Clean and premium', 'Text behind me for the hook'] : ['Make it shorter', 'Stronger hook', 'Q&A sticker in the first 3 seconds', 'Add a stat card', 'More energy', 'Undo'];
+  const list = !clips ? [] : !has ? ['Make my reel', 'Make it 30 seconds', 'Clean and premium', 'Text behind me for the hook'] : ['Captions yellow and bigger', 'Zoom when I say …', 'The start is boring', 'Too much, calm it down', 'Make it shorter', 'Undo'];
   $('#sugg').innerHTML = list.map(t => `<button type="button" data-s="${esc(t)}">${esc(t)}</button>`).join('');
-  $$('#sugg [data-s]').forEach(b => b.onclick = () => handle(b.dataset.s));
+  $$('#sugg [data-s]').forEach(b => b.onclick = () => { if (/…$/.test(b.dataset.s)) { const a = $('#askT'); a.value = b.dataset.s.slice(0, -1); a.focus(); } else handle(b.dataset.s); });
 }
 function thinking(text) {
   if (text == null) { if (thinkEl) { thinkEl.remove(); thinkEl = null; } return; }
@@ -625,7 +629,7 @@ function renderClaude() {
   st.textContent = CL.on ? 'Connected · ' + (CL.via === 'claude' ? 'your Claude account' : A.label().replace(/^[^·]+· /, ''))
     : plan ? (CL.why === 'declined' && plan.engine === 'claude' ? 'Sign in to Claude to connect' : CL.stage === 'waiting' ? `Waiting for ${plan.app}…` : CL.stage === 'signin' ? `Sign in to ${plan.app}` : 'Not connected')
     : mode === 'local' ? 'Set up Ollama' : 'Add your key';
-  $('#askT').placeholder = CL.on ? `Tell ${sel.short} what you want…` : 'e.g. make it 30 seconds, cut the false starts';
+  $('#askT').placeholder = CL.on ? 'Say it in your own words…' : 'e.g. make it 30 seconds, cut the false starts';
   if (CL.on && !CL.pick) { n.hidden = true; n.innerHTML = ''; return; }
   n.hidden = false; n.innerHTML = aiPicker(); wireAiPicker();
 }
@@ -771,7 +775,7 @@ function stBeatKey(b) { const w = b.words[0]; return 'b' + w.clip + '-' + w.i; }
 function studioDecorate(p) {
   const S = P.studio, B = stBrand(), mode = S.mode, hookEnd = p.hook ? Math.min(2.8, p.D) : 0;
   const cap = p.fx.findIndex(f => f.id === 'cap');
-  if (cap >= 0) { if (mode === 'showcase') p.fx.splice(cap, 1); else p.fx[cap] = { id: 'cap', type: 'rs-words', start: 0, end: p.D, lane: 0, params: Object.assign({}, B, { y: P.s.capY, size: P.s.capSize, upper: P.s.capUpper, n: mode === 'hifi' ? 2 : 3 }) }; }
+  if (cap >= 0 && !P.s.capOwn) { if (mode === 'showcase') p.fx.splice(cap, 1); else p.fx[cap] = { id: 'cap', type: 'rs-words', start: 0, end: p.D, lane: 0, params: Object.assign({}, B, { y: P.s.capY, size: P.s.capSize, upper: P.s.capUpper, n: mode === 'hifi' ? 2 : 3 }) }; }
   const hk = p.fx.findIndex(f => f.id === 'hook');
   if (hk >= 0) { const h = p.fx[hk]; p.fx[hk] = B.v === 'depth' ? { id: 'hook', type: 'rs-behind', start: 0, end: h.end, lane: 2, params: Object.assign({}, B, { text: p.hook, y: .16 }) } : { id: 'hook', type: 'rs-mg', start: 0, end: h.end, lane: 2, params: Object.assign({}, B, { text: p.hook, style: mode === 'showcase' ? 4 : 0, y: P.s.capY < .5 ? .7 : .24 }) }; }
   const beats = RS.beatsOf(p.words, S.breaks), sfx = []; if (p.hook) sfx.push({ t: 0, type: 'pop' });
@@ -780,7 +784,7 @@ function studioDecorate(p) {
     b.key = stBeatKey(b); const o = S.beats[b.key] || {}, kind = RS.classify(b.text); b.kind = kind;
     let g = o.g;
     if (!g) {
-      if (b.s < hookEnd - .2) g = 'none';
+      if (S.exact || b.s < hookEnd - .2) g = 'none';   // exact: only the graphics that were asked for
       else if (mode === 'showcase') g = 'mg';
       else if (kind === 'stat') g = 'stat';
       else if (kind === 'list') g = 'list';
@@ -813,9 +817,12 @@ function studioDecorate(p) {
 
 /* ---------- person mask for "text behind you" ---------- */
 var stSegIn = document.createElement('canvas'), stMaskCv = document.createElement('canvas'), stMaskOk = false, stSegBusy = false;
-function stNeedsMask(p, t) { return p.fx.some(f => R.FX[f.type]?.mask && t >= f.start - .05 && t < f.end); }
+/* effects that use your outline or face, even when they don't say so in a flag */
+let PERSON = null, PERSONn = 0;
+function usesPerson(type) { const ks = Object.keys(R.FX); if (!PERSON || ks.length !== PERSONn) { PERSONn = ks.length; PERSON = new Set(ks.filter(k => { const d = R.FX[k]; return !!d.mask || Object.values(d).some(v => typeof v === 'function' && /needPerson|\.head\b|headCam|env\.mask|\bmask\b/.test(v.toString())); })); } return PERSON.has(type); }
+function stNeedsMask(p, t) { return p.fx.some(f => (f.ai ? usesPerson(f.type) : R.FX[f.type]?.mask) && t >= f.start - .05 && t < f.end); }
 /* the cut-out runs for Studio, or for any preset you added that goes behind you */
-function needMaskNow(p, t) { return stNeedsMask(p, t) && (P.studio?.on || p.fx.some(f => f.extra && R.FX[f.type]?.mask && t >= f.start - .05 && t < f.end)); }
+function needMaskNow(p, t) { return stNeedsMask(p, t) && (P.studio?.on || p.fx.some(f => (f.ai ? usesPerson(f.type) : f.extra && R.FX[f.type]?.mask) && t >= f.start - .05 && t < f.end)); }
 let stSegLock = Promise.resolve();
 function stSeg(el) { const run = stSegLock.then(() => stSeg0(el)); stSegLock = run.then(r => r.done).catch(() => null); return run.then(r => r.mask, () => null); }
 async function stSeg0(el) {
@@ -855,7 +862,16 @@ function studioVoice(p, list) {
   let maxErr = 0; for (const it of voice) if (it.g) maxErr = Math.max(maxErr, Math.abs((it.start - it.in) - (it.g.start - it.g.in)));
   return { list, maxErr, jcuts };
 }
-async function studioSfx(p) { const S = P.studio; if (!S.on || !S.sfx || !p.sfx) return []; const out = []; for (const s of p.sfx) out.push({ track: 'sfx', start: s.t, buf: await RS.sfx(s.type), volume: S.sfxVol * (s.type === 'boom' ? .8 : s.type === 'tick' || s.type === 'click' ? .6 : 1) }); return out; }
+const SIMPLE = /^(whoosh|pop|click|ding|riser|boom|tick)$/;
+async function sfxBuf(type) { if (SIMPLE.test(type)) return RS.sfx(type); let b = null; try { b = window.ReelSounds ? await ReelSounds.buffer(type) : null; } catch (e) {} return b || RS.sfx('pop'); }
+function sfxVol(s) { const S = P.studio; return S.sfxVol / .45 * (s.vol != null ? s.vol : .45 * (s.type === 'boom' ? .8 : s.type === 'tick' || s.type === 'click' ? .6 : 1)); }
+async function studioSfx(p) { const S = P.studio; if (!S.sfx || !p.sfx || !p.sfx.length) return []; if (P.director?.on && P.director.mode === 'scenes') return []; const out = []; for (const s of p.sfx) { const b = await sfxBuf(s.type); out.push({ track: 'sfx', start: s.t, in: 0, out: Math.min(b.duration, 4), speed: 1, buf: b, volume: sfxVol(s) }); } return out; }
+/* the preview plays the sounds too */
+let sfxCtx = null, sfxOn = [], sfxLast = -1; const sfxReady = {};
+function sfxWarm(p) { if (P.studio.sfx && p.sfx) for (const s of p.sfx) if (!sfxReady[s.type]) { sfxReady[s.type] = true; sfxBuf(s.type).then(b => { sfxReady[s.type] = b; }); } }
+function sfxStart(t) { const p = plan(); if (!P.studio.sfx || !p.sfx?.length) return; sfxCtx = sfxCtx || new AudioContext(); sfxCtx.resume(); sfxWarm(p); sfxLast = t - .02; }
+function sfxTick(t) { if (!sfxCtx || sfxLast < 0) return; const p = PL; if (!p || !p.sfx || !P.studio.sfx) return; if (t < sfxLast || t - sfxLast > .6) { sfxLast = t; return; } for (const s of p.sfx) if (s.t > sfxLast && s.t <= t) { const b = sfxReady[s.type]; if (!b || b === true) continue; const n = sfxCtx.createBufferSource(), g = sfxCtx.createGain(); g.gain.value = Math.min(1, sfxVol(s)); n.buffer = b; n.connect(g).connect(sfxCtx.destination); n.start(); sfxOn.push(n); } sfxLast = t; }
+function sfxStop() { sfxLast = -1; for (const n of sfxOn) try { n.stop(); } catch (e) {} sfxOn = []; }
 function studioLoud(mix) { const S = P.studio || {}; if (!(S.on || P.director?.on) || !mix || (S.loud ?? -14) == null || !window.Editroom) return { mix, info: null }; if (S.loud === undefined) S.loud = -14; const r = Editroom.toTarget(mix, S.loud, -1); return { mix: r.buf, info: r.after }; }
 function studioSyncAfter(N, fps, mix, pre) { const vd = N / fps, ad = mix ? mix.length / 48000 : vd; return { drift: Math.abs(vd - ad), pre }; }
 
@@ -995,7 +1011,7 @@ async function stFrame(E2, t, vids, extra, et) {
   const p = plan(), g = segAt(t); let el = MED[g.c.id]?.el; if (!el) return;
   if (g.c.type === 'video') { el = vids[g.c.id] || (vids[g.c.id] = Object.assign(document.createElement('video'), { muted: true, preload: 'auto', src: MED[g.c.id].url })); if (el.readyState < 2) await new Promise(r => { el.onloadeddata = r; el.onerror = r; setTimeout(r, 5000); }); el.currentTime = g.in + (t - g.start); await new Promise(r => { const tm = setTimeout(r, 1500); el.onseeked = () => { clearTimeout(tm); r(); }; }); }
   const fx = extra ? [...p.fx.filter(f => !(t >= f.start && t < f.end && f.lane >= 6)), Object.assign({}, extra, { start: t - et, end: t - et + extra.end })] : p.fx;
-  const needM = fx.some(f => R.FX[f.type]?.mask && t >= f.start && t < f.end), mk = needM ? await stSeg(el) : null;
+  const needM = fx.some(f => (f.ai ? usesPerson(f.type) : R.FX[f.type]?.mask) && t >= f.start && t < f.end), mk = needM ? await stSeg(el) : null;
   E2.project = Object.assign(R.Engine.blank(), { duration: p.D, fps: 30, accent: P.studio.brand.acc, words: p.words, fx }); E2.render(t, el, mk, null, placeFor(g, t));
 }
 
@@ -1077,7 +1093,7 @@ function dirBeatAt(p, t) { return (p.beats || []).find(b => t >= b.s && t < b.e)
 async function dirAudio(p) {
   const D = P.director, out = []; if (!D.on) return out;
   if (D.mode === 'scenes') { if (D.vo && D.voId) { const m = await dirVoLoad(); if (m) { if (m.ab === undefined) { try { m.ab = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await m.blob.arrayBuffer()); } catch (e) { m.ab = null; } } if (m.ab) out.push({ start: 0, in: 0, out: Math.min(m.ab.duration, p.D), speed: 1, volume: 1, track: 'video', buf: m.ab }); } }
-    if (P.studio?.sfx !== false && p.sfx?.length) for (const s of p.sfx) out.push({ track: 'sfx', start: s.t, buf: await RS.sfx(s.type), volume: .4 }); }
+    if (P.studio?.sfx !== false && p.sfx?.length) for (const s of p.sfx) out.push({ track: 'sfx', start: s.t, buf: await sfxBuf(s.type), volume: .4 }); }
   return out;
 }
 
@@ -1090,7 +1106,7 @@ async function dirBackdrop(len) {
 }
 async function dirScore(D, len, mood) {
   busy('Writing the music…', .2); const buf = await DR.score({ mood, D: len, seed: (Date.now() & 0xffff) }); const blob = DR.wav(buf), id = 'm' + uid(), name = `Score — ${DR.MOODS[mood].label} ${Math.round(len)}s.wav`;
-  await DB.put(id, blob); MED[id] = { url: URL.createObjectURL(blob), blob, ready: true }; P.music = { id, name, generated: true }; busy(null); return name;
+  await DB.put(id, blob); MED[id] = { url: URL.createObjectURL(blob), blob, ready: true }; P.music = { id, name, generated: true, mood, len }; busy(null); return name;
 }
 async function dirBroll(queries, n) { const out = []; for (const q of queries) { try { const r = await DR.brollSearch(q, 8); const pick = r.find(x => (x.w || 1) >= (x.h || 1) * .5) || r[0]; if (pick) out.push(Object.assign(pick, { q })); } catch (e) { console.warn(e); break; } if (out.length >= n) break; } await DR.preload(out.map(x => x.url)); return out; }
 async function dirBuild() {
@@ -1255,10 +1271,187 @@ async function applyPlan(plan) {
   save(); planDirty(); p = plan_(); try { renderAll(); } catch (e) {}
   return { D: p.D, beats: (p.beats || []).map(b => ({ s: +b.s.toFixed(2), e: +b.e.toFixed(2), g: b.g, text: b.text, sfx: (b.sfx || []).map(x => x.type), start: b.start, end: b.end })), miss, music: P.music && P.music.name };
 }
+
+/* ================= the edit language: what the AI (or the offline helper) asks for → the real edit ================= */
+const AI0 = () => ({ fx: [], sounds: [], n: 0 });
+const U = () => window.RSUnderstand;
+const uClips = () => P.clips.map(c => ({ id: c.id, words: c.words, skip: c.off || c.backdrop || c.type !== 'video' }));
+const keptIn = p => (cid, i) => !(p.why[cid] || [])[i];
+function restoreSnap(v) { P.s = Object.assign(clone(DEF), clone(v.s)); P.manual = clone(v.manual); P.ai = v.ai ? clone(v.ai) : null; if (v.studio) P.studio = Object.assign(STDEF(), clone(v.studio)); if (v.off) { const m = new Map(v.off); P.clips.forEach(c => { c.off = m.get(c.id); }); } planDirty(); renderAll(); draw(); }
+
+/* "when" → anchors that keep pointing at the same words after later cuts */
+function readAt(at, each, p) {
+  if (at == null) return { a: [{ k: 't', t: 0 }] };
+  if (Array.isArray(at) && at.length && at.every(x => Array.isArray(x) || typeof x === 'string')) { const o = []; for (const x of at) { const r = readAt(x, each, p); if (r.bad) return r; o.push(...r.a); } return { a: o }; }
+  if (Array.isArray(at)) { const c = P.clips[Math.round(+at[0])], w = Math.round(+at[1]); if (c && c.words && c.words.length && w >= 0) return { a: [{ k: 'w', c: c.id, i: Math.min(w, c.words.length - 1) }] }; return { bad: `there is no word [${at}]` }; }
+  if (typeof at === 'number') return { a: [{ k: 't', t: Math.max(0, at) }] };
+  if (typeof at === 'object') return readAt(at.say || at.word || at.at || at.time || 0, each || at.each, p);
+  const s = String(at).trim(), l = s.toLowerCase(); let m;
+  if (/^(start|beginning|intro|hook)$/.test(l)) return { a: [{ k: 't', t: 0 }] }; if (/^(end|ending|outro|last)$/.test(l)) return { a: [{ k: 'end' }] }; if (/^(all|whole|whole video|entire|everywhere|full)$/.test(l)) return { a: [{ k: 'all' }] };
+  if (/^(cuts?|every cut|all cuts)$/.test(l)) return { a: [{ k: 'cuts' }] }; if (/^(clips?|every clip)$/.test(l)) return { a: [{ k: 'clips' }] };
+  if ((m = l.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/))) return { a: [{ k: 't', t: +m[1] * 60 + +m[2] }] }; if ((m = l.match(/^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?)?$/))) return { a: [{ k: 't', t: +m[1] }] };
+  const f = U().phrase(s, uClips(), keptIn(p), each); return f.length ? { a: f.map(x => ({ k: 'w', c: x.c, i: x.i, j: x.j })) } : { bad: `“${s}” isn't in what was said` };
+}
+function anchorT(a, p) {   // start time in the finished video
+  if (a.k === 't') return Math.min(a.t, Math.max(0, p.D - .3)); if (a.k !== 'w') return 0;
+  const ord = new Map(P.clips.map((c, i) => [c.id, i])), ci = ord.get(a.c) ?? 0; const w = p.words.find(x => ord.get(x.clip) > ci || (x.clip === a.c && x.i >= a.i)); return w ? w.s : Math.max(0, p.D - 1);
+}
+/* an effect stays with its words: if that line is cut, the effect goes too (and comes back when the line does) */
+function alive(a, p) { return a.k !== 'w' || p.words.some(x => x.clip === a.c && x.i >= a.i - 1 && x.i <= (a.j ?? a.i) + 2); }
+function anchorE(a, p) { if (a.k === 't') return Math.min(a.t, p.D); if (a.k !== 'w') return p.D; const last = a.j ?? a.i; let e = null; for (const x of p.words) if (x.clip === a.c && x.i <= last) e = x.e; return e == null ? p.D : e; }
+function spansOf(x, p) {
+  const d = R.FX[x.type], D = p.D, out = [], tr = U().isTrans(d), dl = d.dur || 0; x = Object.assign({}, x, { at: x.at.filter(a => alive(a, p)) });
+  if (tr) { const L = x.dur || dl || .6; let ts = []; const k = x.at[0] && x.at[0].k; if (k === 'cuts' || k === 'all') { let l = -9; for (const g of p.segs.slice(1)) if (g.start - l >= 1.2) { ts.push(g.start); l = g.start; } } else if (k === 'clips') ts = p.segs.filter((g, i) => i && g.c !== p.segs[i - 1].c).map(g => g.start); else ts = x.at.map(a => a.k === 'end' ? D - L : anchorT(a, p)); for (const t of ts) out.push([Math.max(0, t - L / 2), Math.min(D, t + L / 2)]); return out; }
+  for (const a of x.at) {
+    if (a.k === 'all') { out.push([0, D]); continue; } if (a.k === 'cuts' || a.k === 'clips') { for (const g of p.segs.slice(1)) out.push([g.start, Math.min(D, g.start + (x.dur || dl || 1.5))]); continue; }
+    if (a.k === 'end') { const L = Math.min(D, x.dur || dl || 3); out.push([D - L, D]); continue; }
+    let st = Math.max(0, anchorT(a, p) - (a.k === 'w' ? .06 : 0)), en; if (x.dur) en = st + x.dur; else if (x.to) en = x.to.k === 'end' || x.to.k === 'all' ? D : Math.max(st + .4, anchorE(x.to, p) + .15);
+    else if (U().whole(d)) en = D; else if (d.script && x.params.src !== 'custom' && p.words.length) { const sp = R.vxAutoSpan(x.type, p.words, st, D); if (sp) { st = sp.start; en = sp.end; } else en = st + (dl || 3); } else en = st + (dl || 3);
+    if (st < D - .1) out.push([st, Math.min(D, Math.max(st + .3, en))]);
+  }
+  return out;
+}
+/* runs at the end of plan(): places the effects and sounds on the finished timeline */
+function aiDecorate(p) {
+  const A = P.ai; if (!A || !p.D) return; const U1 = U(), mine = [], holes = [];
+  A.fx.forEach(x => { const d = R.FX[x.type]; if (!d) return; const lane = U1.isTrans(d) ? 7 : d.cat === 'Camera' || d.kind === 'VFX' ? 3 : d.cat === 'Look' ? 5 : 1;
+    x.spans = spansOf(x, p); x.spans.forEach(([st, en], i) => { mine.push({ id: 'ai-' + x.id + (i ? '-' + i : ''), ref: x.id, type: x.type, start: st, end: en, lane, ai: true, extra: true, snd: x.sound, params: Object.assign({}, x.params) }); if (x.hide) holes.push([st, en]); }); });
+  /* two big titles never sit on top of each other: the earlier one leaves when the next arrives */
+  const bigs = mine.filter(f => U1.big(R.FX[f.type])).concat(p.fx.filter(f => f.type === 'rs-card' || f.type === 'rs-mg' || f.type === 'rs-behind')).sort((a, b) => a.start - b.start);
+  bigs.forEach((f, i) => { const n = bigs[i + 1]; if (n && n.start < f.end && n.start - f.start > .7) f.end = n.start; });
+  const hk = p.fx.find(f => f.id === 'hook'); if (hk && mine.some(f => U1.big(R.FX[f.type]) && f.start < .7)) p.fx.splice(p.fx.indexOf(hk), 1);
+  p.fx.push(...mine);
+  if (holes.length) { holes.sort((a, b) => a[0] - b[0]); for (const c of p.fx.filter(f => /^cap/.test(f.id))) { const parts = []; let a = c.start; for (const [s0, e0] of holes) { if (e0 <= a || s0 >= c.end) continue; if (s0 > a + .05) parts.push([a, s0]); a = Math.max(a, e0); } if (a < c.end - .05) parts.push([a, c.end]); p.fx.splice(p.fx.indexOf(c), 1, ...parts.map(([s0, e0], j) => Object.assign({}, c, { id: c.id + (j ? '_' + j : ''), start: s0, end: e0 }))); } }
+  const ev = (p.sfx || []).slice(); if (window.ReelSounds) { for (const e of ReelSounds.autoEvents(mine.filter(f => !f.snd && f.type !== 'punch-in' && f.end - f.start < p.D * .8), p.D)) ev.push({ t: e.at, type: e.sound, vol: e.vol }); }
+  mine.forEach(f => { if (f.snd && f.snd !== 'none') ev.push({ t: f.start, type: f.snd, vol: .5 }); });
+  A.sounds.forEach(x => { for (const a of x.at.filter(a => alive(a, p))) { if (a.k === 'cuts' || a.k === 'clips') { let l = -9; for (const g of p.segs.slice(1)) if (g.start - l > 1.2) { ev.push({ t: Math.max(0, g.start - .1), type: x.name, vol: x.vol }); l = g.start; } } else ev.push({ t: a.k === 'end' ? Math.max(0, p.D - 1.5) : Math.max(0, anchorT(a, p) - .03), type: x.name, vol: x.vol }); } });
+  p.sfx = ev.filter(x => x.t < p.D - .05).sort((a, b) => a.t - b.t);
+}
+
+/* the current edit, in the same words the AI answers in */
+function atText(a) { return a.map(x => x.k === 'w' ? `[${P.clips.findIndex(c => c.id === x.c)},${x.i}]` : x.k === 't' ? x.t.toFixed(1) + 's' : x.k).join(' '); }
+function beatList() { const p = plan(), S = P.studio; return !S.on ? [] : (p.beats || []).filter(b => S.beats[b.key] && (S.beats[b.key].g || S.beats[b.key].zoom || S.beats[b.key].sfx)).map((b, i) => ({ id: 'b' + (i + 1), b, o: S.beats[b.key] })); }
+function describe() {
+  const p = plan(), s = P.s, S = P.studio, A = P.ai || AI0(), L = [], first = !P.versions.length;
+  L.push(first ? 'Nothing is edited yet: this is the first edit.' : `Version ${P.versions[P.cur]?.n || P.versions.length}. ${p.D.toFixed(1)} seconds long.`, `Footage: ${P.clips.map((c, i) => `clip ${i} "${c.name}" ${(c.dur || 0).toFixed(1)}s${c.off ? ' (dropped)' : ''}`).join(', ')}. Format ${s.aspect}.`);
+  const cs = U().capStyles().find(c => c.type === s.capType && (c.style === s.capStyle || !c.style));
+  L.push(`Captions: ${!s.cap ? 'off' : `${s.capOwn ? (cs ? cs.id + ' (' + cs.name + ')' : s.capType) : 'simple clean word captions (default)'}, size ${s.capSize}, y ${s.capY}, ${s.capUpper ? 'uppercase' : 'normal case'}${s.capAccent ? ', accent ' + s.capAccent : ''}${s.capSet ? ', ' + JSON.stringify(s.capSet) : ''}`}`);
+  L.push(`Hook: ${s.hook ? `"${p.hook}"` : 'none'}. Auto zooms: ${s.zooms}. Pauses kept up to ${s.maxPause}s, ums ${s.fillers ? 'removed' : 'kept'}, repeated starts ${s.falseStarts ? 'removed' : 'kept'}. Length limit: ${s.maxLen || 'none'}. Progress bar: ${s.progress ? 'on' : 'off'}. Sound effects: ${S.sfx ? 'on' : 'off'}. Music: ${P.music && s.music > 0 ? `${P.music.name}, volume ${s.music}` : 'none'}. Card look: ${S.mode}/${S.variant}, accent ${S.brand.acc}.`);
+  L.push('Effects: ' + (A.fx.length || (s.extras || []).length ? A.fx.map(x => `${x.id} = ${x.type} (${R.FX[x.type]?.name}) at ${atText(x.at)}${x.spans && x.spans.length ? ' → plays ' + x.spans.slice(0, 6).map(q => q[0].toFixed(1) + '–' + q[1].toFixed(1) + 's').join(', ') : ''}${Object.keys(x.params).length ? ' ' + JSON.stringify(x.params).slice(0, 300) : ''}`).concat((s.extras || []).map((x, i) => `x${i} = ${x.type} ${x.start.toFixed(1)}–${x.end.toFixed(1)}s`)).join('; ') : 'none'));
+  L.push('Cards: ' + (beatList().map(({ id, b, o }) => `${id} = ${b.g} at ${b.s.toFixed(1)}s ${JSON.stringify(Object.assign({}, o, { g: undefined }))}`).join('; ') || 'none')); L.push('Sounds added: ' + (A.sounds.map(x => `${x.id} = ${x.name} at ${atText(x.at)}`).join('; ') || 'none'));
+  L.push('', 'TRANSCRIPT. Each line: when it plays in the finished video, then wordNumber:word. Words in {braces} are cut and not in the video.');
+  const at = {}; p.words.forEach(w => { at[w.clip + ':' + w.i] = w.s; });
+  P.clips.forEach((c, k) => { if (c.type !== 'video' || c.backdrop) return; const ws = c.words || []; L.push(`## clip ${k}${c.off ? ' (dropped, not in the video)' : ''}`); if (!ws.length) return L.push('(no speech found)'); let line = [], t = null;
+    ws.forEach((w, i) => { const k2 = at[c.id + ':' + i], cut = k2 === undefined; if (!cut && t == null) t = k2; line.push(cut ? `{${i}:${w.w}}` : `${i}:${w.w}`); if (line.length >= 16 || /[.?!]$/.test(w.w) || i === ws.length - 1) { L.push(`${t == null ? '(cut)' : t.toFixed(1) + 's'} ${line.join(' ')}`); line = []; t = null; } }); });
+  return L.join('\n');
+}
+
+/* apply one edit. Returns {did: what really changed, problems: what didn't fit, from: where to look} */
+async function applyEdit(ed) {
+  for (let i = 0; i < 120 && !(planDirty(), plan_safe()) && !P.clips.every(c => c.off); i++) await new Promise(r => setTimeout(r, 500));
+  const u = U(), s = P.s, did = [], problems = [], num = (v, a, b) => Math.min(b, Math.max(a, +v)), T1 = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`, newFx = [], ai = CL.on;
+  if (ed.fresh) { P.manual = {}; P.ai = AI0(); s.extras = []; P.clips.forEach(c => { if (!c.backdrop) c.off = false; }); P.studio.beats = {}; P.studio.breaks = []; s.maxLen = 0; s.hook = false; s.capOwn = false; s.capSet = null; s.capAccent = ''; did.push('Started from a clean slate'); }
+  const A = P.ai = P.ai || AI0(), S = P.studio; const bl = beatList();
+  if (ai && !S.on) { Object.assign(S, { on: true, board: true, approved: true, exact: true, step: 3 }); if (ed.hook === undefined && P.versions.length) S.exact = true; }
+  if (ai || ed.beats) S.exact = true; if (ed.beats && !S.on) Object.assign(S, { on: true, board: true, approved: true, step: 3 });
+  /* format, pace */
+  if (ed.aspect && R.ASPECTS[ed.aspect]) { if (s.aspect !== ed.aspect) { s.aspect = ed.aspect; applyAspect(); } did.push('Format ' + ed.aspect); }
+  if (ed.pauses != null && isFinite(+ed.pauses)) { s.maxPause = +num(ed.pauses, .1, 1.6).toFixed(2); did.push(`Pauses kept up to ${s.maxPause}s`); }
+  if (ed.fillers != null) { s.fillers = !!ed.fillers; did.push(s.fillers ? 'Ums and uhs removed' : 'Ums and uhs kept'); } if (ed.falseStarts != null) { s.falseStarts = !!ed.falseStarts; did.push(s.falseStarts ? 'Repeated starts removed' : 'Repeated takes kept'); }
+  /* cuts */
+  planDirty(); let p = plan(); const vids = P.clips.filter(c => c.type === 'video' && !c.backdrop), manual0 = clone(P.manual), off0 = P.clips.map(c => c.off);
+  for (const [list, off] of [[ed.drop, true], [ed.undrop, false]]) for (const k of list || []) { const c = P.clips[Math.round(+k)]; if (c && c.type === 'video' && !c.backdrop) { c.off = off; did.push(`${off ? 'Dropped' : 'Brought back'} clip ${+k + 1}`); } }
+  let nCut = 0; const range = r => { if (Array.isArray(r) && r.length >= 3 && isFinite(+r[0])) { const c = P.clips[Math.round(+r[0])], n = (c && c.words || []).length; const a = Math.round(+r[1]), b = Math.min(n - 1, Math.round(+r[2])); return c && n && a >= 0 && b >= a ? [[c.id, a, b]] : null; } if (r && r.sentence) { const f = u.phrase(r.sentence, uClips(), null, false)[0]; if (!f) return null; const ws = P.clips.find(x => x.id === f.c).words, stop = i => /[.!?]["”']?$/.test(ws[i].w); let a = f.i, b = f.j; while (a > 0 && !stop(a - 1)) a--; while (b < ws.length - 1 && !stop(b)) b++; return [[f.c, a, b]]; }
+    const q = typeof r === 'string' ? r : r && (r.say || r.text); if (!q) return null; const f = u.phrase(q, uClips(), null, false); return f.length ? f.map(x => [x.c, x.i, x.j]) : null; };
+  for (const [list, v] of [[ed.cut, true], [ed.restore, false]]) for (const r of list || []) { const g = range(r); if (!g) { problems.push(`${v ? 'cut' : 'restore'} ${JSON.stringify(r)}: those words aren't in the transcript`); continue; } for (const [c, a, b] of g) { P.manual[c] = P.manual[c] || {}; for (let i = a; i <= b; i++) P.manual[c][i] = v; nCut += b - a + 1; if (ed[v ? 'cut' : 'restore'].length <= 3) { const t = P.clips.find(x => x.id === c).words.slice(a, b + 1).map(w => w.w).join(' '); did.push(`${v ? 'Cut' : 'Brought back'} “${t.length > 60 ? t.slice(0, 57) + '…' : t}”`); } } }
+  if (nCut && ((ed.cut || []).length > 3 || (ed.restore || []).length > 3)) did.push(`Cut ${(ed.cut || []).length} parts (${nCut} words)`);
+  if (ed.length != null && isFinite(+ed.length)) { s.maxLen = +ed.length > 0 ? Math.round(num(ed.length, 3, 900)) : 0; }
+  planDirty(); p = plan(); const kept = p.words.length;
+  if ((ed.cut || ed.drop) && vids.some(c => (c.words || []).length) && (kept < 3 || p.D < 1.5)) { P.manual = manual0; P.clips.forEach((c, i) => { c.off = off0[i]; }); planDirty(); p = plan(); did.length = 0; problems.push('those cuts would remove almost the whole video, so they were not made'); }
+  if (ed.length != null) { if (s.maxLen && p.D < s.maxLen * .6 && p.total > s.maxLen) problems.push(`the video is only ${p.D.toFixed(0)}s but ${s.maxLen}s was asked for: restore some sentences`); did.push(s.maxLen ? `Length ${T1(p.D)} (limit ${s.maxLen}s)` : 'No length limit'); }
+  /* captions */
+  if (ed.captions !== undefined) {
+    const c = ed.captions; if (c === false || c === 'off' || c && c.off) { s.cap = false; did.push('Captions off'); }
+    else { const o = typeof c === 'string' ? { style: c } : c === true ? {} : Object.assign({}, c), was = s.cap; s.cap = true; const bits = [];
+      if (o.style) { const cs = u.caption(o.style); if (cs) { s.capType = cs.type; s.capStyle = cs.style || ''; s.capOwn = true; s.capSet = null; bits.push(cs.name.toLowerCase()); } else problems.push(`caption style "${o.style}" doesn't exist: use an id from CAPTION STYLES`); }
+      const acc = u.color(o.accent), tc = u.color(o.color); if ((acc || tc || o.side || o.words || o.behind != null) && !s.capOwn) { s.capOwn = true; s.capSet = null; if (!CAP_TYPES.includes(s.capType) && !R.FX[s.capType]) { s.capType = 'pop-captions'; s.capStyle = 'bold'; } }
+      const d = R.FX[s.capType], q = Object.assign({}, s.capSet); if (d.kind === 'Captions') q.src = 'script';
+      if (acc) { s.capAccent = acc; if (d.params.c2) q.c2 = acc; bits.push('highlight ' + (typeof o.accent === 'string' && !o.accent.startsWith('#') ? o.accent : acc)); }
+      if (tc) { const k = ['color', 'c1'].find(x => d.params[x]); if (k) q[k] = tc; else if (d.params.accent) { s.capAccent = tc; } bits.push('text ' + tc); }
+      if (o.size != null) { const cur = s.capSize || 1; s.capSize = +num(o.size === '+' ? cur * 1.25 : o.size === '-' ? cur * .8 : +o.size || cur, .4, 2).toFixed(2); if (d.kind === 'Captions') q.size = s.capSize; bits.push('size ' + s.capSize + '×'); }
+      if (o.y != null) { const y = typeof o.y === 'number' ? o.y : u.place(o.y)?.y; if (y != null) { s.capY = +num(y, .08, .92).toFixed(2); if (d.kind === 'Captions') q.y = s.capY; bits.push(s.capY < .4 ? 'at the top' : s.capY < .62 ? 'in the middle' : 'at the bottom'); } }
+      if (o.upper != null) { s.capUpper = !!o.upper; bits.push(s.capUpper ? 'uppercase' : 'normal case'); } for (const k of ['side', 'words', 'behind', 'font', 'anim', 'shadow', 'highlights', 'look']) if (o[k] != null && d.params[k]) { const v = u.coerce(d.params[k], o[k]); if (v !== undefined) { q[k] = v; bits.push(k === 'side' ? 'on the ' + v : k === 'words' ? v + ' words at a time' : k === 'behind' ? (v ? 'behind you' : 'in front') : `${k} ${v}`); } }
+      s.capSet = Object.keys(q).length ? q : null; did.push(bits.length ? 'Captions: ' + bits.join(', ') : was ? 'Captions on' : 'Captions back on'); }
+  }
+  /* hook, zooms, look */
+  if (ed.hook !== undefined) { const h = ed.hook && typeof ed.hook === 'object' ? ed.hook.text : ed.hook; if (h === false || h === '' || h == null) { s.hook = false; did.push('No opening title'); } else { s.hook = true; s.hookText = h === true ? '' : String(h).slice(0, 80); did.push(s.hookText ? `Opening title “${s.hookText}”` : 'Opening title from your first line'); } }
+  if (ed.zooms !== undefined) { const z = ed.zooms === false ? 'off' : ed.zooms === true ? 'auto' : String(ed.zooms); if (['off', 'less', 'auto', 'more'].includes(z)) { s.zooms = z; did.push({ off: 'Automatic zooms off', less: 'Fewer zooms', auto: 'Zooms on strong words', more: 'More zooms' }[z]); } }
+  if (ed.progress != null) { s.progress = !!ed.progress; did.push('Progress bar ' + (s.progress ? 'on' : 'off')); } if (ed.sfx != null) { S.sfx = !!ed.sfx; did.push('Sound effects ' + (S.sfx ? 'on' : 'off')); }
+  if (ed.voice) { if (ed.voice.clean != null) { s.clean = !!ed.voice.clean; did.push(s.clean ? 'Background noise removed when you export' : 'Voice cleaning off'); } if (ed.voice.enhance != null) s.enhance = !!ed.voice.enhance; }
+  if (ed.look) { if (['lofi', 'hifi', 'showcase'].includes(ed.look.mode)) S.mode = ed.look.mode; if (['clean', 'paper', 'depth', 'receipt'].includes(ed.look.variant)) S.variant = ed.look.variant; did.push(`Card look: ${S.mode}, ${S.variant}`); }
+  if (ed.brand) { let n = 0; for (const k of ['bg', 'fg', 'acc', 'acc2']) { const c = u.color(ed.brand[k]); if (c) { S.brand[k] = c; n++; } } for (const k of ['head', 'body']) if (['Anton', 'Serif', 'Poppins', 'Montserrat', 'Mono', 'Inter'].includes(ed.brand[k])) { S.brand[k] = ed.brand[k]; n++; } if (n) did.push('Colours and fonts updated'); }
+  /* take things out */
+  for (const r0 of ed.remove || []) {
+    const r = String(r0 && r0.id || r0).trim(), n0 = A.fx.length + A.sounds.length + (s.extras || []).length + Object.keys(S.beats).length; let nm = r;
+    if (/^(fx|effects|all|everything)$/i.test(r)) { A.fx = []; s.extras = []; nm = 'all effects'; } if (/^stickers?$/i.test(r)) { A.fx = A.fx.filter(x => !x.type.startsWith('st-')); s.extras = (s.extras || []).filter(x => !x.type.startsWith('st-')); nm = 'the stickers'; } if (/^(beats|cards|graphics|all|everything)$/i.test(r)) { S.beats = {}; nm = 'the cards'; } if (/^(sounds|all|everything)$/i.test(r)) A.sounds = []; if (/^transitions?$/i.test(r)) A.fx = A.fx.filter(x => !u.isTrans(R.FX[x.type]));
+    if (/^captions?$/i.test(r)) { s.cap = false; did.push('Captions off'); continue; } if (/^hook$/i.test(r)) { s.hook = false; did.push('No opening title'); continue; } if (/^music$/i.test(r)) { s.music = 0; did.push('Music off'); continue; } if (/^zooms?$/i.test(r)) { s.zooms = 'off'; A.fx = A.fx.filter(x => x.type !== 'punch-in'); did.push('Zooms off'); continue; }
+    const f = A.fx.find(x => x.id === r) || A.sounds.find(x => x.id === r); if (f) nm = f.name || R.FX[f.type].name; const xi = r.match(/^x(\d+)$/); if (xi && s.extras && s.extras[+xi[1]]) { nm = R.FX[s.extras[+xi[1]].type]?.name || r; s.extras.splice(+xi[1], 1); }
+    A.fx = A.fx.filter(x => x.id !== r && x.type !== r); A.sounds = A.sounds.filter(x => x.id !== r); s.extras = (s.extras || []).filter(x => x.type !== r); const b = bl.find(x => x.id === r); if (b) { delete S.beats[b.b.key]; nm = 'the card at ' + T1(b.b.s); }
+    if (R.FX[r]) nm = R.FX[r].name; const gone = n0 !== A.fx.length + A.sounds.length + (s.extras || []).length + Object.keys(S.beats).length; if (gone) did.push('Removed ' + nm); else if (!/^(fx|effects|beats|cards|graphics|stickers?|sounds|transitions?|all|everything)$/i.test(r) && !(r === 'punch-in' && s.zooms === 'off')) problems.push(`nothing called "${nm}" is in the edit to remove`);
+  }
+  /* effects */
+  planDirty(); p = plan();
+  for (const f0 of ed.fx || []) {
+    const f = typeof f0 === 'string' ? { fx: f0 } : f0 || {}; let x = f.id ? A.fx.find(y => y.id === f.id) : null; const name = f.fx || f.type || f.effect || f.name; let type = x ? x.type : null;
+    if (name) { const cap = u.CAP.includes(name) || R.FX[name]?.kind === 'Captions' || !!R.FX[name]?.whole; if (cap) { Object.assign(ed, {}); const r = await applyEdit({ captions: Object.assign({ style: R.FX[name]?.kind === 'Captions' ? name : (f.set && f.set.style) || name, accent: f.color }, f.set) }); did.push(...r.did); problems.push(...r.problems); continue; } const e = u.effect(name); if (!e) { problems.push(`effect "${name}" doesn't exist: pick the closest id from EFFECTS`); continue; } type = e.id; if (e.set) f.set = Object.assign({}, e.set, f.set); }
+    if (!type) { problems.push(f.id ? `no effect with id ${f.id}` : 'an effect came without a name'); continue; }
+    const d = R.FX[type]; if (u.needsFiles(type, d)) { problems.push(`${d.name} needs your own photos, which can't be added here: use another effect`); continue; }
+    let at = null; if (f.at !== undefined || !x) { const r = readAt(f.at === undefined ? (u.isTrans(d) ? 'cuts' : u.whole(d) ? 'all' : 0) : f.at, f.each, p); if (r.bad) { problems.push(`${d.name}: ${r.bad}`); continue; } at = r.a; }
+    let to; if (f.to != null) { const r = readAt(f.to, false, p); if (!r.bad) to = r.a[0]; }
+    const a0 = (at || x.at)[0], gen = { text: f.text, color: f.color, textColor: f.textColor, size: f.size, pos: f.pos, behind: f.behind }; let spoken = ''; if (a0.k === 'w') { const ws = P.clips.find(c => c.id === a0.c).words; spoken = ws.slice(a0.i, (a0.j != null && a0.j > a0.i ? a0.j : Math.min(ws.length - 1, a0.i + 2)) + 1).map(w => w.w).join(' ').replace(/[.,!?;:]+$/, ''); }
+    const st = u.settings(type, f.set || f.params || f.settings, gen, spoken), changed = f.text != null || Object.keys(f.set || f.params || {}).length > 0;
+    if (!x || x.type !== type) { if (st.missing.length) { problems.push(`${d.name} (${type}) needs its text: send ${st.missing.join(', ')}`); continue; } }
+    if (!x) { x = { id: 'f' + (++A.n), type, params: {}, at }; A.fx.push(x); } else if (x.type !== type) { x.type = type; x.params = {}; }
+    for (const [k, v] of Object.entries(st.params)) { if (v === '' && x.params[k]) continue; if (k === 'src' && x.params.src && !changed) continue; x.params[k] = v; }
+    if (at) x.at = at; if (f.to != null) x.to = to || null; if (f.dur != null && isFinite(+f.dur)) { x.dur = num(f.dur, .2, 900); x.to = null; } if (f.hideCaptions != null) x.hide = !!f.hideCaptions; if (f.sound != null) x.sound = f.sound === false || f.sound === 'none' ? 'none' : u.sound(f.sound) || undefined;
+    if (type === 'punch-in' && a0.k === 'all') { x.at = [{ k: 't', t: 0 }]; } newFx.push([x, !!f.id]);
+  }
+  /* cards */
+  if (ed.beats && ed.beats.length) {
+    const add = []; for (const b0 of ed.beats) { const b = Object.assign({}, b0), old = b.id && bl.find(x => x.id === b.id); const v = {}; if (b.g != null) v.g = ['none', 'title', 'stat', 'list', 'quote', 'behind', 'mg'].includes(b.g) ? b.g : 'title'; if (b.text != null) v.text = String(b.text).slice(0, 120); if (b.big != null) v.big = String(b.big).slice(0, 12); if (Array.isArray(b.items)) v.items = b.items.map(x => String(x).slice(0, 40)).slice(0, 6); if (b.sfx != null) v.sfx = b.sfx; if (b.zoom != null) v.zoom = !!b.zoom; if (b.dur != null && isFinite(+b.dur)) v.dur = num(+b.dur - 2.4, -1.6, 6);
+      if (v.g === 'behind' && S.variant !== 'depth') { const r = readAt(b.at, false, p); if (!r.bad) { const x = { id: 'f' + (++A.n), type: 'behind-me', params: { text: String(b.text || '').toUpperCase() }, at: r.a.slice(0, 1) }; A.fx.push(x); newFx.push([x, false]); continue; } }
+      if (old && b.at === undefined) { S.beats[old.b.key] = Object.assign({}, old.o, v); did.push(`Changed the card at ${T1(old.b.s)}`); continue; }
+      const r = readAt(b.at, false, p); if (r.bad) { problems.push(`card: ${r.bad}`); continue; } let a = r.a[0]; if (a.k !== 'w') { const t = a.k === 'end' ? p.D - 3 : a.t || 0, w = p.words.find(x => x.s >= t - .05) || p.words[p.words.length - 1]; if (!w) { problems.push('cards need spoken words to sit on'); continue; } a = { k: 'w', c: w.clip, i: w.i }; }
+      if (old) delete S.beats[old.b.key]; add.push([a, Object.assign({}, old && old.o, v.g ? v : Object.assign({ g: 'title' }, v))]); }
+    S.breaks = (S.breaks || []).concat(add.map(([a]) => a.c + '-' + a.i)); planDirty(); p = plan();
+    for (const [a, v] of add) { const b = p.beats.find(b => b.words.some(x => x.clip === a.c && x.i === a.i)) || p.beats.find(b => b.words.some(x => x.clip === a.c && x.i >= a.i)); if (!b) { problems.push('a card points at words that were cut: choose a moment that is still in the video'); continue; } S.beats[b.key] = v; if (v.g !== 'none') did.push(`${{ stat: 'Number card', list: 'List card', quote: 'Quote card', title: 'Title card', mg: 'Moving text', behind: 'Text behind you' }[v.g]}${v.big || v.text ? ` “${v.big || v.text}”` : ''} at ${T1(b.s)}`); }
+  }
+  /* sounds and music */
+  for (const q0 of ed.sounds || []) { const q = typeof q0 === 'string' ? { name: q0 } : q0; const old = q.id && A.sounds.find(x => x.id === q.id), nm = q.name ? u.sound(q.name) : old && old.name; if (!nm) { problems.push(`sound "${q.name}" doesn't exist: use one from SOUNDS`); continue; } const r = q.at === undefined && old ? { a: old.at } : readAt(q.at, q.each, p); if (r.bad) { problems.push(`sound ${nm}: ${r.bad}`); continue; } if (!r.a.some(a => alive(a, p))) { problems.push(`${nm} sound sits on words that are cut from the video: restore that line or use another moment`); continue; } const x = old || { id: 's' + (++A.n) }; Object.assign(x, { name: nm, at: r.a, vol: q.volume != null ? num(q.volume, .05, 1) : x.vol ?? .55 }); if (!old) A.sounds.push(x); S.sfx = true; did.push(`${nm} sound${r.a.length > 1 ? ' ×' + r.a.length : r.a[0].k === 'w' || r.a[0].k === 't' ? ' at ' + T1(anchorT(r.a[0], p)) : ''}`); }
+  planDirty(); p = plan();
+  if (ed.music !== undefined) { const m = ed.music; if (m === false || m === 'none' || m && m.mood === 'none') { s.music = 0; did.push('Music off'); } else { const mood = typeof m === 'string' ? m : m && m.mood, vol = m && m.volume; if (mood && DR.MOODS[mood]) { await dirScore(P.director, p.D, mood); did.push(`${mood[0].toUpperCase() + mood.slice(1)} music`); } else if (mood) problems.push(`music mood "${mood}": use upbeat, chill, cinematic, hype or corporate`); else if (!P.music) { await dirScore(P.director, p.D, 'chill'); did.push('Chill music'); } if (vol != null && isFinite(+vol)) { s.music = +num(vol, .02, .8).toFixed(2); if (!mood) did.push('Music volume ' + Math.round(s.music * 100) + '%'); } else if (!s.music) s.music = .18; } }
+  else if (P.music && P.music.generated && s.music > 0 && (ed.cut || ed.restore || ed.length != null)) { const m = MED[P.music.id]; if (m && P.music.mood && Math.abs((P.music.len || 0) - p.D) > 4) await dirScore(P.director, p.D, P.music.mood); }
+  /* cards whose first word was cut move to the next word still in the video */
+  if (S.on) { const have = new Set((p.beats || []).map(b => b.key)); for (const [k, v] of Object.entries(S.beats)) if (!have.has(k) && v && v.g && v.g !== 'none') { const j = k.lastIndexOf('-'), cid = k.slice(1, j), i = +k.slice(j + 1), b = p.beats.find(b => b.words.some(x => x.clip === cid && x.i >= i)); delete S.beats[k]; if (b && !S.beats[b.key]) S.beats[b.key] = v; } }
+  save(); planDirty(); p = plan(); let from = null;
+  for (const [x, was] of newFx) { const d = R.FX[x.type], sp = x.spans || []; if (!sp.length) { problems.push(`${d.name} sits on words that are cut from the video: restore that line (and cut another) or use another moment, then send it again`); A.fx = A.fx.filter(y => y !== x); continue; } const all = sp.length === 1 && sp[0][1] - sp[0][0] > p.D * .9; did.push(`${was ? 'Changed ' : ''}${d.name}${all ? ' on the whole video' : ' at ' + sp.slice(0, 5).map(q => T1(U().isTrans(d) ? (q[0] + q[1]) / 2 : q[0])).join(', ') + (sp.length > 5 ? ` and ${sp.length - 5} more` : '')}`); if (from == null || sp[0][0] < from) from = sp[0][0]; }
+  planDirty(); plan(); sfxWarm(PL); save(); try { renderAll(); } catch (e) { console.warn(e); }
+  return { did, problems, from: from != null && !ed.fresh && P.versions.length ? Math.max(0, from - .6) : 0 };
+}
+/* problems are written for the AI; the creator only needs the first half */
+const plainProblems = l => [...new Set(l.map(x => x.replace(/: (use|pick|send|choose|restore)\b.*$/, '').replace(/ \((?:vx|st)?-?[a-z0-9-]+\)/, '')))].slice(0, 4);
+/* no AI connected: understand it here, part by part */
+async function offline(text) {
+  const { patch, left } = U().local(text), did = [], rest = [];
+  for (const c of left) { const r = interpret(c); if (r.noVersion) return r; if (r.hit) did.push(...r.did); else rest.push(c); }
+  if (patch) { const r = await applyEdit(patch); did.push(...r.did); rest.push(...plainProblems(r.problems)); }
+  return { did, left: rest };
+}
+
 function plan_() { return plan(); }
 function plan_safe() { try { return plan().segs.length; } catch (e) { return 0; } }
 
-window.AUTOEDIT = { get P() { return P; }, plan, handle, seek, exportVersion, analyzeRef, downloadProject, addClips, interpret, studio: { open: openStudio, close: closeStudio, render: stRender, ensureAnalysed, planDirty, save, get PL() { return PL; } }, director: { open: openDirector, build: dirBuild, nle: dirNLE, moments: dirMoments, use: dirUseMoment, comment: dirComment, render: drRender, score: async (mood) => { const p = plan(); return dirScore(P.director, p.D, mood); } },
+window.AUTOEDIT = { describe, applyEdit, offline, get P() { return P; }, plan, handle, seek, exportVersion, analyzeRef, downloadProject, addClips, interpret, studio: { open: openStudio, close: closeStudio, render: stRender, ensureAnalysed, planDirty, save, get PL() { return PL; } }, director: { open: openDirector, build: dirBuild, nle: dirNLE, moments: dirMoments, use: dirUseMoment, comment: dirComment, render: drRender, score: async (mood) => { const p = plan(); return dirScore(P.director, p.D, mood); } },
   frameAt: async (t, w = 540) => { const p = plan(), oc = document.createElement('canvas'), [W, H] = R.ASPECTS[P.s.aspect]; oc.width = W; oc.height = H; const E2 = new R.Engine(oc); await stFrame(E2, Math.min(p.D - .04, Math.max(0, t)), {}); const c = Object.assign(document.createElement('canvas'), { width: w, height: Math.round(w * H / W) }); c.getContext('2d').drawImage(oc, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .86); },
   downloadProject, makeVersion, renderAll, initSeg, stSeg, applyPlan, ui: { toast, busy, say } };
 })();

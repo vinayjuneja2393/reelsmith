@@ -108,5 +108,5 @@
   const label = key => (K() && K().STICKERS[key] ? K().STICKERS[key].name : key);
   const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; };
   const EXAMPLES = ['Q&A sticker in the first 3 seconds', 'poll at the end: Which one? / Option A / Option B', 'add a countdown at the top saying "Launch Friday"', 'emoji slider at 0:05', 'follow card for the last 4 seconds', 'remove the stickers'];
-  G.RSAsk = { parse, span, label, fmt, EXAMPLES, ALIAS };
+  G.RSAsk = { _when: t => when(norm(t), 0), parse, span, label, fmt, EXAMPLES, ALIAS };
 })(typeof window !== 'undefined' ? window : globalThis);
