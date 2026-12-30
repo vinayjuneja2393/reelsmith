@@ -93,7 +93,7 @@ document.addEventListener('click', () => $('#ratioMenu')?.classList.remove('on')
 /* ================= MEDIA ================= */
 function kindOf(file) { return file.type.startsWith('video') ? 'video' : file.type.startsWith('image') ? 'image' : file.type.startsWith('audio') ? 'audio' : /\.(mp4|mov|webm|m4v)$/i.test(file.name) ? 'video' : /\.(mp3|wav|m4a|aac|ogg)$/i.test(file.name) ? 'audio' : null; }
 async function importFiles(files, opts = {}) {
-  const ids = [];
+  const ids = []; if (files.length > 1) toast(`Adding ${files.length} files…`, 6000);
   for (const file of files) {
     const type = kindOf(file); if (!type) { toast(`${file.name}: unsupported file`); continue; }
     const id = opts.relinkId || uid(type[0]);
@@ -107,6 +107,8 @@ async function loadMedia(id, file, type) {
   else {
     const el = document.createElement(type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.muted = true; el.src = m.url;
     await new Promise((res, rej) => { el.onloadedmetadata = res; el.onerror = () => rej(new Error('cannot be opened in this browser')); });
+    if (!isFinite(el.duration)) await new Promise(r => { const ok = () => { if (isFinite(el.duration)) { el.removeEventListener('durationchange', ok); r(); } }; el.addEventListener('durationchange', ok); el.currentTime = 1e7; setTimeout(r, 4000); });   // recordings often don't store their length: jumping to the end reveals it
+    if (!isFinite(el.duration) || !el.duration) throw new Error('has no readable length. Convert it to MP4 first');
     m.duration = el.duration; m.w = el.videoWidth || 0; m.h = el.videoHeight || 0; m.probe = el;
     if (type === 'video') { await seekEl(el, Math.min(.5, m.duration / 3)); m.thumb = thumbOf(el, m.w, m.h); makeStrip(id); }
   }
@@ -265,7 +267,7 @@ $('#rail').onclick = e => { const b = e.target.closest('.rbtn'); if (b) { tab = 
 function panelMedia(L) {
   const items = Object.entries(project.media);
   L.innerHTML = `<div class="ph"><h2>Media</h2><button class="btn" id="bAddMedia">${ic('plus')}Import</button></div>
-    <div class="pbody"><div class="drop" id="mdrop">${ic('upload')}<b>Drop videos, images or music</b><span class="desc">Then drag them onto the timeline</span></div>
+    <div class="pbody"><div class="drop" id="mdrop">${ic('upload')}<b>Drop videos, images or music</b><span class="desc">Videos go straight onto the timeline</span></div>
     <div class="mgrid">${items.map(([id, d]) => `<div class="mitem ${media[id] ? '' : 'offline'}" draggable="${!!media[id]}" data-mid="${id}" tabindex="0" title="${esc(d.name)}">
       ${d.type === 'audio' ? `<div style="height:100%;display:grid;place-items:center;background:linear-gradient(160deg,#0f2c22,#121214)"><svg class="i" style="width:34px;height:34px;color:#22c55e"><use href="#i-music"/></svg></div>` : '<canvas></canvas>'}
       <div class="badge">${ic(d.type === 'video' ? 'film' : d.type === 'image' ? 'image' : 'music')}${d.type === 'image' ? 'Image' : fmt(d.duration, false)}</div>
@@ -790,8 +792,13 @@ function addFx(type, at, extra = {}) {
   const f = R.fxi(type, start, Math.min(D, start + len), extra); let l = 0; while (!laneFree(l, f.start, f.end)) l++; f.lane = l; project.fx.push(f); commit(); select('fx', f.id); seekTo(d.cat === 'Transition' ? f.start + len * .3 : Math.max(curT, f.start)); toast(`${d.name} added`, 1600);
   return f;
 }
-function autoPlace(ids) { if (project.clips.some(c => c.track === 'video')) return; const v = ids.find(id => project.media[id]?.type === 'video'); if (v) addClipFromMedia(v); }
-function addClipFromMedia(id, at, track) {
+/* every uploaded video goes on the timeline, one after another in the order picked, as a single undo step */
+function autoPlace(ids) {
+  const added = ids.filter(id => project.media[id]?.type === 'video').map(id => addClipFromMedia(id, null, 'video', true)).filter(Boolean); if (!added.length) return;
+  commit(); select('clip', added[0].id); fitZoom(); seekTo(added[0].start); $('#empty').classList.add('hide');
+  toast(added.length === 1 ? 'Added to the timeline' : `${added.length} videos added to the timeline`, 2000);
+}
+function addClipFromMedia(id, at, track, quiet) {
   const d = project.media[id]; if (!d) return;
   track = track || (d.type === 'audio' ? 'audio' : 'video'); if (track === 'video' && d.type === 'audio') track = 'audio';
   if (track === 'audio' && d.type === 'image') { toast('Images go on the video track'); return; }
@@ -802,7 +809,7 @@ function addClipFromMedia(id, at, track) {
   const first = !project.clips.some(c => c.track === 'video') && track === 'video';
   const c = { id: uid('c'), media: id, track, start: +start.toFixed(3), in: 0, out: +len.toFixed(3), volume: track === 'audio' ? .35 : 1, muted: false, speed: 1, fit: 'fill', zoom: 1, x: 0, y: 0 };
   if (track === 'video' && d.type === 'video' && d.w && d.h) { const sr = d.w / d.h, cr = R.W / R.H; if (Math.abs(sr - cr) > .25) c.fit = 'blur'; }
-  project.clips.push(c); commit(); select('clip', c.id); if (first) { fitZoom(); seekTo(0); } else seekTo(curT);
+  project.clips.push(c); if (quiet) return c; commit(); select('clip', c.id); if (first) { fitZoom(); seekTo(0); } else seekTo(curT);
   $('#empty').classList.add('hide');
 }
 function fitSlot(track, t, len, ignoreId) {
@@ -1172,6 +1179,7 @@ function renderInsp() {
 const PG_OPEN = {};
 function rangeLbl(s, v) { if (s.autoLabel && v < (s.min + .001)) return s.autoLabel; return s.pct ? Math.round(v * 100) + '%' : v; }
 let pickFor = null, relinkId = null;
+$('#fMedia').addEventListener('cancel', () => { pickFor = null; });   // closing a picker opened for an effect must not swallow the next upload
 $('#fMedia').onchange = async e => {
   const files = [...e.target.files]; if (!files.length) return; const ids = await importFiles(files);
   if (pickFor && ids[0]) { pickFor.o.params[pickFor.k] = ids[0]; pickFor = null; engine.cache = {}; commit(); renderInsp(); draw(); return; }

@@ -282,7 +282,7 @@ function mediaMenu(btn, o, k) {
   };
 }
 /* uploads picked from a media list go straight into that preset */
-{ const fm = $('#fMedia'), prev = fm.onchange; fm.onchange = async e => { if (!VX.pickMulti) return prev(e); const files = [...e.target.files]; const pk = VX.pickMulti; VX.pickMulti = null; if (!files.length) return; const ids = await importFiles(files); const cur = String(pk.o.params[pk.k] || '').split(',').filter(Boolean); pk.o.params[pk.k] = [...cur, ...ids].join(','); engine.cache = {}; commit(); renderInsp(); draw(); toast(`${ids.length} added to the cards`); }; }
+{ const fm = $('#fMedia'), prev = fm.onchange; fm.addEventListener('cancel', () => { VX.pickMulti = null; }); fm.onchange = async e => { if (!VX.pickMulti) return prev(e); const files = [...e.target.files]; const pk = VX.pickMulti; VX.pickMulti = null; if (!files.length) return; const ids = await importFiles(files); const cur = String(pk.o.params[pk.k] || '').split(',').filter(Boolean); pk.o.params[pk.k] = [...cur, ...ids].join(','); engine.cache = {}; commit(); renderInsp(); draw(); toast(`${ids.length} added to the cards`); }; }
 
 
 /* ---------- project inspector (nothing selected) + VFX shortcuts on a video clip ---------- */
