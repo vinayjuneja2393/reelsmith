@@ -1030,6 +1030,28 @@ button,.ibtn,.rbtn,.chip,.vchip,.tbtn,.seg button,.stcard,.mitem .add,.fxt .add,
 .ascard small{font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ascard .asplay{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 .ascard .asplay .i{width:14px;height:14px}
+/* ---------- script panel ---------- */
+.ph .ibtn#bFind{margin-left:auto;flex:none}
+.txseg{margin-bottom:var(--s3)}.txseg button{text-transform:none}
+.txhint{margin:0 0 var(--s3)}
+.txbar{position:static;background:none;gap:6px}.txbar.none,.txbar [hidden]{display:none}.txbar .btn{height:32px;padding:0 10px;font-size:12.5px;gap:6px}.txbar .btn svg{width:15px;height:15px}
+.tx{position:relative;font-size:15px}
+.tx span.hid{opacity:.45;text-decoration:line-through}
+.tx span.hit{box-shadow:inset 0 -2px 0 var(--acc)}
+.tx span.sl{background:var(--accB);color:var(--text)}
+.txpop{position:absolute;z-index:5;display:flex;gap:6px;padding:6px;background:var(--p2);border:1px solid var(--line3);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.45);line-height:1.4;-webkit-user-select:none;user-select:none;white-space:nowrap;left:0}
+.txpop .btn,.txfind .btn{height:32px;padding:0 11px;font-size:12.5px;justify-content:center}.txpop .btn svg{width:15px;height:15px}.txpop .ibtn{width:32px;height:32px}
+.txpop.ed{left:0;right:0;flex-direction:column}
+.txpop .r,.txfind .r{display:flex;gap:6px;align-items:center}
+.txpop input{flex:1;min-width:0;height:36px;font-size:15px;font-weight:600;-webkit-user-select:text;user-select:text}.txpop .r:first-child .btn{height:36px}
+.txpop #fixAll{margin-left:auto}.txpop [hidden]{display:none}
+.txfind{display:grid;gap:6px;margin-bottom:var(--s3);padding:var(--s3);background:var(--p2);border:1px solid var(--line2);border-radius:12px}.txfind .r .desc{flex:1}
+textarea.txed{min-height:200px;padding:14px;font-size:15px;line-height:1.75;font-weight:500;resize:none;overflow:hidden;margin-bottom:var(--s3)}
+.word.hid{opacity:.35;text-decoration:line-through}
+textarea.txed:focus-visible,.txpop input:focus-visible{outline:none}
+#left .acts .btn{padding:0 10px}
+[data-theme=light] .txpop{background:#fff;box-shadow:0 14px 40px rgba(20,20,40,.18)}
+@media (max-width:640px){body.left-open #toast{bottom:auto!important;top:calc(var(--hdr) + 52px)!important}.ph .ibtn#bFind{width:40px;height:40px}.txpop .btn,.txfind .btn,.txpop .ibtn{height:40px}.txpop .ibtn{width:40px}.txpop input,.txfind input{height:44px;font-size:16px}.txpop .r:first-child .btn{height:44px}textarea.txed,.tx{font-size:16px}.tx span{padding:4px 2px}}
 </style>
 </head>
 <body>
@@ -1211,6 +1233,7 @@ button,.ibtn,.rbtn,.chip,.vchip,.tbtn,.seg button,.stcard,.mitem .add,.fxt .add,
 <script src="vendor/mp4-muxer.js"></script>
 <script src="vendor/webm-muxer.js"></script>
 <script src="engine.js"></script>
+<script src="script-align.js"></script>
 <script src="fx-signature.js"></script>
 <script src="vfx-presets.js"></script>
 <script src="vfx-presets2.js"></script>

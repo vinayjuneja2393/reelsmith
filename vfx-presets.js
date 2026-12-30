@@ -708,7 +708,7 @@ function appear(mode, q) {
 /* cards without images show the strongest words you say in this part (or the whole video), in spoken order */
 const CW = {}; let cwN = 0;
 function cardWords(o) {
-  const f = o.f, W = o.env.words; if (!W || !W.length) return null; const key = (f ? f.id + ':' + f.start + ':' + f.end : '') + ':' + W.length + ':' + (W[0] && W[0].s);
+  const f = o.f, W = o.env.words; if (!W || !W.length) return null; const key = (f ? f.id + ':' + f.start + ':' + f.end : '') + ':' + (R.wordsKey ? R.wordsKey(W) : W.length) + ':' + (W[0] && W[0].s);
   if (CW[key] !== undefined) return CW[key]; if (++cwN > 200) { for (const k in CW) delete CW[k]; cwN = 0; }
   const pool = f ? W.filter(w => w.s >= f.start - .1 && w.s < f.end) : []; const src = pool.length >= 3 ? pool : W, seen = new Set(), out = [];
   for (const w of src) { const x = { w: strong(w.w), raw: String(w.w) }, b = bare(x.w); if (!b || seen.has(b) || wscore(x) < 3) continue; seen.add(b); out.push(x.w); if (out.length >= 12) break; }

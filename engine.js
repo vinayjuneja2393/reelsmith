@@ -1312,7 +1312,7 @@ class Engine {
   render(t, frame, mask, assetFn, place) {
     if (this.size !== W + 'x' + H) this.alloc();
     const pr = this.project, c = this.cctx, fw = frame.videoWidth || frame.width, fh = frame.videoHeight || frame.height;
-    const key = JSON.stringify(pr.words.length) + pr.fx.length; if (key !== this.cacheKey) { this.cache = {}; this.cacheKey = key; }
+    const key = (window.Reelsmith.wordsKey ? window.Reelsmith.wordsKey(pr.words) : pr.words.length) + ':' + pr.fx.length; if (key !== this.cacheKey) { this.cache = {}; this.cacheKey = key; }
     const active = this.activeAt(t), kOf = f => { const d = Math.max(.001, f.end - f.start), tt = t - f.start; return { t: tt, d, u: clamp(tt / d) }; };
     const pOf = f => { const o = {}; const ps = FX[f.type].params; for (const k in ps) o[k] = (f.params && f.params[k] !== undefined && (f.params[k] !== '' || ps[k].type === 'text')) ? f.params[k] : ps[k].def; return o; };
     const self = this;

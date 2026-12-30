@@ -37,7 +37,7 @@ function commit() {
   if (lastSnap) undoStack.push(lastSnap); if (undoStack.length > 150) undoStack.shift();
   redoStack = []; lastSnap = s; persist(); updateHistBtns(); scheduleMix();
 }
-function restore(s) { Object.assign(project, JSON.parse(s)); lastSnap = s; if (sel && !findSel()) sel = null; applyAspect(); engine.cache = {}; renderAll(); persist(); updateHistBtns(); scheduleMix(); seekTo(curT); }
+function restore(s) { txSel = txFix = txBase = null; Object.assign(project, JSON.parse(s)); lastSnap = s; if (sel && !findSel()) sel = null; applyAspect(); engine.cache = {}; renderAll(); persist(); updateHistBtns(); scheduleMix(); seekTo(curT); }
 function undo() { if (!undoStack.length) return; redoStack.push(lastSnap); restore(undoStack.pop()); toast('Undone'); }
 function redo() { if (!redoStack.length) return; undoStack.push(lastSnap); restore(redoStack.pop()); toast('Redone'); }
 function updateHistBtns() { $('#bUndo').disabled = !undoStack.length; $('#bRedo').disabled = !redoStack.length; }
@@ -211,7 +211,7 @@ function assetFn(id, lt) {
   if (m.type === 'video') { const el = m.probe; const want = lt % (m.duration || 1); if (!playing || Math.abs(el.currentTime - want) > .3) el.currentTime = want; if (playing && el.paused) el.play().catch(() => {}); if (!playing && !el.paused) el.pause(); return el; }
   return null;
 }
-function syncEngine() { engine.project = Object.assign(engine.project || {}, { duration: duration(), matte: project.matte || 'natural', accent: project.accent, words: project.words, fx: project.fx, fps: project.fps || 30, cuts: cutPoints() }); }
+function syncEngine() { engine.project = Object.assign(engine.project || {}, { duration: duration(), matte: project.matte || 'natural', accent: project.accent, words: R.shownWords(project.words), fx: project.fx, fps: project.fps || 30, cuts: cutPoints() }); }
 let subtleWait = false;
 function draw() {
   syncEngine();
@@ -291,58 +291,154 @@ function panelMedia(L) {
 /* ---------- transcript (text-based editing) ---------- */
 let asrMod = null, asrBusy = false;
 function isFiller(i) { const w = project.words[i]; if (!w) return false; const t = w.w.toLowerCase().replace(/[^a-z' ]/g, ''); if (STRONG_FILLERS.has(t)) return true; if (t === 'like' || t === 'so' || t === 'basically' || t === 'literally' || t === 'actually') { const nx = project.words[i + 1], pv = project.words[i - 1]; return /[,.]$/.test(w.w) || (pv && /[,.]$/.test(pv.w)) || (nx && nx.s - w.e > .25); } if (t === 'you' && /^know[,.]?$/i.test(project.words[i + 1]?.w || '')) return true; return false; }
+let txMode = 'pick', txFix = null, txFind = null, txHeld = '', txBase = null, txT = 0;   // script panel: pick words | type as text, open correction, find & replace, held Z/X
+const txRange = () => txSel && [Math.min(...txSel), Math.max(...txSel)];
+const txPlain = (a, b) => { const l = project.words.slice(a, b + 1), v = l.filter(w => !w.hide); return (v.length ? v : l).map(w => w.w).join(' '); };
+/* new word list in, everything that shows words follows; one undo step */
+function setWords(ws, msg) { project.words = ws; engine.cache = {}; if (sel && sel.kind === 'word') sel = null; multi = null; commit(); renderLeftKeepScroll(); renderTimeline(); renderInsp(); draw(); if (msg) toast(msg, 3000, { label: 'Undo', fn: undo }); }
 function panelTranscript(L) {
   const W = project.words, hasVoice = project.clips.some(c => c.track === 'video' && media[c.media]?.audioBuf);
-  const fillers = W.map((w, i) => isFiller(i) ? i : -1).filter(i => i >= 0);
-  const gapMin = project._gap ?? .6; let pauses = 0; for (let i = 1; i < W.length; i++) if (W[i].s - W[i - 1].e > gapMin) pauses++;
-  let body = '';
   if (!W.length) {
-    body = `<div class="card"><h3>${ic('mic')}Transcribe your video</h3><p class="desc" style="margin:0 0 12px">Turns your speech into text with word-by-word timing, right here in the browser (English). Then edit the video by editing the text.</p>
+    L.innerHTML = `<div class="ph"><h2>Script</h2><span class="desc"></span></div><div class="pbody"><div class="card"><h3>${ic('mic')}Transcribe your video</h3><p class="desc" style="margin:0 0 12px">Turns your speech into text with word-by-word timing, right here in the browser (English). Then edit the video by editing the text.</p>
       <button class="btn pri" id="bAsr" ${hasVoice ? '' : 'disabled'}>${ic('mic')}Transcribe</button><div class="pbar" id="asrBar" style="display:none"><i></i></div><p class="desc" id="asrSt">${hasVoice ? 'First run downloads the speech model (~50 MB), then it is fast.' : 'Add a video with sound to the timeline first.'}</p></div>
-      <div class="card"><h3>${ic('text')}Or paste your script</h3><textarea id="tx" placeholder="Paste exactly what you say…"></textarea><div class="acts" style="margin-top:8px;flex-direction:column;align-items:stretch"><button class="btn" id="bSpread">Time it across the video</button><button class="btn ghost" id="bWordsJson">Import timed JSON</button></div></div>`;
-  } else {
-    let h = ''; for (let i = 0; i < W.length; i++) {
-      if (i > 0) { const g = W[i].s - W[i - 1].e; if (g > .35) h += `<span class="pause ${g > gapMin ? 'long' : ''}" data-gap="${i}" title="Pause ${g.toFixed(1)}s — click to cut it">${g.toFixed(1)}s</span>`; }
-      const inSel = txSel && i >= Math.min(...txSel) && i <= Math.max(...txSel);
-      h += `<span data-i="${i}" class="${inSel ? 'sl' : ''} ${isFiller(i) ? 'fill' : ''}">${esc(W[i].w)}</span> `;
-    }
-    const nSel = txSel ? Math.abs(txSel[1] - txSel[0]) + 1 : 0;
-    body = `<div class="txbar">
-        ${nSel ? `<button class="btn pri" id="bCutSel">${ic('cut')}Cut ${nSel} word${nSel > 1 ? 's' : ''}</button><button class="btn ghost" id="bClrSel">Clear</button>` :
-        `<button class="btn" id="bFill" ${fillers.length ? '' : 'disabled'}>${ic('trash')}Remove ${fillers.length} filler${fillers.length === 1 ? '' : 's'}</button><button class="btn" id="bPauses" ${pauses ? '' : 'disabled'}>${ic('cut')}Shorten ${pauses} pause${pauses === 1 ? '' : 's'}</button>`}
-      </div>
-      <div class="rowx"><span class="desc">Pauses longer than</span><input type="range" id="gapR" min=".3" max="2" step=".1" value="${gapMin}" style="width:110px"><b id="gapV" style="font-size:12px">${gapMin.toFixed(1)}s</b></div>
-      <div class="tx" id="txt">${h}</div>
-      <p class="desc">Click a word to jump there. Drag across words (or Shift-click) to select, then <b>Cut</b> — the video, captions and effects close the gap. Double-click a word to fix its spelling.</p>
-      <div class="acts" style="margin-top:10px"><button class="btn ghost" id="bReAsr">${ic('mic')}Transcribe again</button><button class="btn ghost" id="bClearTx" style="color:var(--danger)">Clear transcript</button></div>`;
-  }
-  L.innerHTML = `<div class="ph"><h2>Script</h2><span class="desc">${W.length ? W.length + ' words' : ''}</span></div><div class="pbody">${body}</div>`;
-  if (!W.length) {
+      <div class="card"><h3>${ic('text')}Or paste your script</h3><textarea id="tx" placeholder="Paste exactly what you say…"></textarea><div class="acts" style="margin-top:8px;flex-direction:column;align-items:stretch"><button class="btn" id="bSpread">Time it across the video</button><button class="btn ghost" id="bWordsJson">Import timed JSON</button></div></div></div>`;
+    txSel = txFix = txFind = txBase = null; txMode = 'pick';
     $('#bAsr').onclick = () => runAsr();
     $('#bSpread').onclick = () => { spreadWords($('#tx').value); ensureCaptions(); commit(); renderAll(); toast(`${project.words.length} words timed`); };
     $('#bWordsJson').onclick = () => { $('#fRecipe').value = ''; $('#fRecipe').click(); };
     return;
   }
-  const tx = $('#txt'); let dragFrom = null;
-  tx.onpointerdown = e => { const s = e.target.closest('[data-i]'); if (!s) return; const i = +s.dataset.i; if (e.shiftKey && txSel) txSel = [txSel[0], i]; else { dragFrom = i; txSel = null; } paintTxSel(); };
-  tx.onpointerover = e => { if (dragFrom == null || !(e.buttons & 1)) return; const s = e.target.closest('[data-i]'); if (!s) return; const i = +s.dataset.i; if (i !== dragFrom) { txSel = [dragFrom, i]; paintTxSel(); } };
-  tx.onpointerup = e => { const s = e.target.closest('[data-i]'); if (dragFrom != null && s && !txSel) { seekTo(project.words[+s.dataset.i].s + .01); } dragFrom = null; renderLeftKeepScroll(); };
-  tx.ondblclick = e => { const s = e.target.closest('[data-i]'); if (s) { select('word', +s.dataset.i); } };
-  tx.querySelectorAll('.pause').forEach(p => p.onclick = () => { const i = +p.dataset.gap; cutRanges([[project.words[i - 1].e + .12, project.words[i].s - .08]]); toast('Pause cut'); });
+  if (txSel && Math.max(...txSel) >= W.length) txSel = txFix = null;
+  const typing = txMode === 'text', nShown = R.shownWords(W).length, nHid = W.length - nShown;
+  L.innerHTML = `<div class="ph"><h2>Script</h2><span class="desc">${nShown} words${nHid ? ` · ${nHid} hidden` : ''}</span><button class="ibtn ${txFind ? 'on' : ''}" id="bFind" title="Find and replace (Ctrl F)" aria-label="Find and replace" aria-pressed="${!!txFind}">${ic('search')}</button></div><div class="pbody">
+    <div class="seg txseg" role="group" aria-label="How to edit the script"><button id="bPick" class="${typing ? '' : 'on'}" aria-pressed="${!typing}">Pick words</button><button id="bType" class="${typing ? 'on' : ''}" aria-pressed="${typing}" title="Alt C">Type freely</button></div>
+    ${txFind ? `<form class="txfind" id="txF"><input type="text" id="fQ" placeholder="Find a word or phrase" aria-label="Find" value="${esc(txFind.q)}" autocomplete="off"><input type="text" id="fR" placeholder="Replace with" aria-label="Replace with" value="${esc(txFind.r)}" autocomplete="off"><div class="r"><span class="desc" id="fN" aria-live="polite"></span><button class="btn" type="button" id="fNext">Next</button><button class="btn pri" type="button" id="fAll">Replace all</button></div></form>` : ''}
+    ${typing ? txTypeHTML() : txPickHTML(W)}</div>`;
+  $('#bPick').onclick = () => txSetMode('pick'); $('#bType').onclick = () => txSetMode('text');
+  $('#bFind').onclick = () => txOpenFind(!txFind);
+  if (txFind) txBindFind();
+  typing ? txBindType() : txBindPick(W);
+}
+function txSetMode(m) { txFlush(); txFix = null; txSel = null; txMode = m; renderLeftKeepScroll(); if (m === 'text') $('#txEd')?.focus({ preventScroll: true }); }
+
+/* --- pick words: correct, cut or hide what you select --- */
+function txPickHTML(W) {
+  const gapMin = project._gap ?? .6, nFill = W.reduce((n, w, i) => n + (isFiller(i) ? 1 : 0), 0), nCap = R.fixCaps(W).n; let pauses = 0, h = '';
+  for (let i = 0; i < W.length; i++) {
+    if (i > 0) { const g = W[i].s - W[i - 1].e; if (g > gapMin) pauses++; if (g > .35) h += `<span class="pause ${g > gapMin ? 'long' : ''}" data-gap="${i}" title="Pause ${g.toFixed(1)}s. Click to cut it">${g.toFixed(1)}s</span>`; }
+    h += `<span data-i="${i}" class="${isFiller(i) ? 'fill' : ''} ${W[i].hide ? 'hid' : ''}" ${W[i].hide ? 'title="Hidden from the captions"' : ''}>${esc(W[i].w)}</span> `;
+  }
+  return `<p class="desc txhint">Click a word to correct it, cut it or hide it. Drag to pick several.</p>
+    <div class="txbar ${nFill || pauses || nCap ? '' : 'none'}"><button class="btn" id="bFill" ${nFill ? '' : 'hidden'}>${ic('trash')}Remove ${nFill} filler${nFill === 1 ? '' : 's'}</button><button class="btn" id="bPauses" ${pauses ? '' : 'hidden'}>${ic('cut')}Shorten ${pauses} pause${pauses === 1 ? '' : 's'}</button>${nCap ? `<button class="btn" id="bCaps" title="Capital letter after every full stop">${ic('type')}Fix ${nCap} capital${nCap === 1 ? '' : 's'}</button>` : ''}</div>
+    <div class="rowx"><span class="desc">Pauses longer than</span><input type="range" id="gapR" aria-label="Pauses longer than" min=".3" max="2" step=".1" value="${gapMin}" style="width:110px"><b id="gapV" style="font-size:12px">${gapMin.toFixed(1)}s</b></div>
+    <div class="tx" id="txt">${h}</div>
+    <div class="acts" style="margin-top:10px"><button class="btn ghost" id="bReAsr">Transcribe again</button><button class="btn ghost" id="bClearTx" style="color:var(--danger)">Clear transcript</button></div>`;
+}
+function txBindPick(W) {
+  const tx = $('#txt'), at = e => { const s = e.target.closest('[data-i]'); return s ? +s.dataset.i : null; }; let drag = null;
+  tx.onpointerdown = e => {
+    if (e.target.closest('.txpop') || e.button > 0) return; const i = at(e);
+    if (txFix && txSaveFix(true)) { e.preventDefault(); return; }   // clicking away keeps what you typed
+    txFix = null; if (i == null) { txSel = null; return paintTxSel(); }
+    if (txHeld) { e.preventDefault(); txSel = [i, i]; txTurn(txHeld === 'z' ? R.cycleCaps : R.cyclePunct); return; }
+    if (e.shiftKey && txSel) { txSel = [txSel[0], i]; return paintTxSel(); }
+    drag = i; txSel = null; paintTxSel();
+  };
+  tx.onpointerover = e => { if (drag == null || !(e.buttons & 1)) return; const i = at(e); if (i != null && (txSel || i !== drag)) { txSel = [drag, i]; paintTxSel(true); } };
+  tx.onpointerup = () => { if (drag == null) return; const i = drag, one = !txSel; drag = null; if (playing) stop(); if (one) txSel = [i, i]; else txSel = txRange(); if (multi) { multi = null; renderTimeline(); } seekTo(project.words[txSel[0]].s + .01); paintTxSel(); };
+  tx.onpointercancel = () => { drag = null; };
+  tx.ondblclick = e => { const i = at(e); if (i != null) { txSel = [i, i]; txOpenFix(); } };
+  tx.querySelectorAll('.pause').forEach(p => p.onclick = () => { const i = +p.dataset.gap; txSel = null; cutRanges([[project.words[i - 1].e + .12, project.words[i].s - .08]]); toast('Pause cut', 3000, { label: 'Undo', fn: undo }); });
   $('#gapR').oninput = e => { project._gap = +e.target.value; $('#gapV').textContent = project._gap.toFixed(1) + 's'; };
   $('#gapR').onchange = () => renderLeftKeepScroll();
-  if ($('#bCutSel')) { $('#bCutSel').onclick = () => { const [a, b] = [Math.min(...txSel), Math.max(...txSel)]; const s = project.words[a].s - .04, e = (project.words[b + 1] ? Math.min(project.words[b].e + .06, project.words[b + 1].s - .02) : project.words[b].e + .06); txSel = null; cutRanges([[s, e]]); toast(`Cut ${b - a + 1} word${b > a ? 's' : ''}`, 3000, { label: 'Undo', fn: undo }); }; $('#bClrSel').onclick = () => { txSel = null; renderLeftKeepScroll(); }; }
-  else {
-    $('#bFill').onclick = () => { const rs = fillers.map(i => { const w = project.words[i], pv = project.words[i - 1], nx = project.words[i + 1]; return [pv ? Math.max(pv.e + .02, w.s - .03) : w.s - .03, nx ? Math.min(nx.s - .02, w.e + .03) : w.e + .03]; }); cutRanges(rs); toast(`Removed ${rs.length} filler words`, 3000, { label: 'Undo', fn: undo }); };
-    $('#bPauses').onclick = () => { const rs = []; for (let i = 1; i < W.length; i++) { const g = W[i].s - W[i - 1].e; if (g > gapMin) rs.push([W[i - 1].e + .15, W[i].s - .1]); } cutRanges(rs); toast(`Shortened ${rs.length} pauses`, 3000, { label: 'Undo', fn: undo }); };
-  }
-  $('#bReAsr').onclick = () => runAsr();
-  $('#bClearTx').onclick = () => { project.words = []; engine.cache = {}; commit(); renderAll(); };
+  $('#bFill').onclick = () => { txSel = null; const rs = []; W.forEach((w, i) => { if (!isFiller(i)) return; const pv = W[i - 1], nx = W[i + 1]; rs.push([pv ? Math.max(pv.e + .02, w.s - .03) : w.s - .03, nx ? Math.min(nx.s - .02, w.e + .03) : w.e + .03]); }); cutRanges(rs); toast(`Removed ${rs.length} filler words`, 3000, { label: 'Undo', fn: undo }); };
+  $('#bPauses').onclick = () => { txSel = null; const g0 = project._gap ?? .6, rs = []; for (let i = 1; i < W.length; i++) { const g = W[i].s - W[i - 1].e; if (g > g0) rs.push([W[i - 1].e + .15, W[i].s - .1]); } cutRanges(rs); toast(`Shortened ${rs.length} pauses`, 3000, { label: 'Undo', fn: undo }); };
+  if ($('#bCaps')) $('#bCaps').onclick = () => { const r = R.fixCaps(project.words); setWords(r.words, `Fixed ${r.n} capital${r.n === 1 ? '' : 's'}`); };
+  $('#bReAsr').onclick = () => { if (R.shownWords(W).length && !confirmAsr()) return; runAsr(); };
+  $('#bClearTx').onclick = () => { txSel = txFix = null; project.words = []; engine.cache = {}; commit(); renderAll(); draw(); toast('Transcript cleared', 4000, { label: 'Undo', fn: undo }); };
+  paintTxSel();
 }
-function paintTxSel() { $$('#txt [data-i]').forEach(s => { const i = +s.dataset.i; s.classList.toggle('sl', !!txSel && i >= Math.min(...txSel) && i <= Math.max(...txSel)); }); }
+/* a new transcription replaces corrections: ask with a second press instead of a pop-up */
+let asrSure = 0;
+function confirmAsr() { if (Date.now() < asrSure) { asrSure = 0; return true; } asrSure = Date.now() + 5000; toast('This replaces your text and any corrections. Press again to go ahead.', 4500); return false; }
+function paintTxSel(dragging) {
+  const tx = $('#txt'); if (!tx) return; const r = txRange(), hits = txFind && txFind.q ? R.findWords(project.words, txFind.q) : [];
+  tx.querySelectorAll('[data-i]').forEach(s => { const i = +s.dataset.i; s.classList.toggle('sl', !!r && i >= r[0] && i <= r[1]); s.classList.toggle('hit', hits.some(h => i >= h[0] && i <= h[1])); });
+  const old = tx.querySelector('.txpop'); if (old) old.remove(); if (!r || dragging) return;
+  const p = document.createElement(txFix ? 'form' : 'div'); p.className = 'txpop' + (txFix ? ' ed' : ''); const n = r[1] - r[0] + 1, hid = project.words.slice(r[0], r[1] + 1).every(w => w.hide);
+  if (txFix) p.innerHTML = `<div class="r"><input type="text" id="fixT" aria-label="Correct text" autocomplete="off" autocapitalize="off" spellcheck="true" value="${esc(txFix.val)}"><button class="btn pri" id="fixOk">Save</button></div>
+      <div class="r"><button type="button" class="btn" id="fixAa" title="Change capitals" aria-label="Change capitals">Aa</button><button type="button" class="btn" id="fixPu" title="Change punctuation" aria-label="Change punctuation">. , ?</button><button type="button" class="btn" id="fixAll" hidden></button></div>`;
+  else { p.setAttribute('role', 'toolbar'); p.setAttribute('aria-label', 'Selected words'); p.innerHTML = `<button class="btn pri" id="bFixSel" title="Correct the text. The video stays the same (C)">Correct</button><button class="btn" id="bCutSel" title="Cut these words out of the video (Delete)">${ic('cut')}Cut${n > 1 ? ' ' + n : ''}</button><button class="btn" id="bHideSel" title="${hid ? 'Show in the captions again' : 'Hide from the captions. The video stays the same'}">${hid ? 'Show' : 'Hide'}</button><button class="ibtn" id="bMoreSel" title="Pick the next word too" aria-label="Pick the next word too" ${r[1] < project.words.length - 1 ? '' : 'disabled'}>${ic('plus')}</button>`; }
+  /* sits above the first picked word, so the words you read next stay in view and clickable */
+  tx.appendChild(p); const a = tx.querySelector(`[data-i="${r[0]}"]`); p.style.top = a.offsetTop - p.offsetHeight - 5 + 'px';
+  if (!txFix) { const l = Math.max(0, a.offsetLeft - 8); if (l + p.offsetWidth + 24 > tx.clientWidth) { p.style.left = 'auto'; p.style.right = '0'; } else p.style.left = l + 'px'; setTimeout(() => { if (p.isConnected) p.scrollIntoView({ block: 'nearest' }); }, 350); }
+  else p.scrollIntoView({ block: 'nearest' });
+  txFix ? txBindFix(r) : txBindBar(r, hid);
+}
+function txBindBar(r, hid) {
+  $('#bFixSel').onclick = () => txOpenFix();
+  $('#bCutSel').onclick = () => { const W = project.words, [a, b] = r, s = W[a].s - .04, e = W[b + 1] ? Math.min(W[b].e + .06, W[b + 1].s - .02) : W[b].e + .06; txSel = null; cutRanges([[W[a - 1] ? Math.max(s, W[a - 1].e) : s, e]]); toast(`Cut ${b - a + 1} word${b > a ? 's' : ''} from the video`, 3000, { label: 'Undo', fn: undo }); };
+  $('#bHideSel').onclick = () => { const ws = project.words.map((w, i) => { if (i < r[0] || i > r[1]) return w; const o = { ...w }; if (hid) delete o.hide; else o.hide = 1; return o; }); txSel = null; setWords(ws, hid ? 'Back in the captions' : 'Hidden from the captions. The video is the same'); };
+  $('#bMoreSel').onclick = () => { txSel = [r[0], r[1] + 1]; paintTxSel(); };
+}
+/* capitals or punctuation of the selected words, straight in the script */
+function txTurn(fn) { const [a, b] = txRange(), W = project.words, i = fn === R.cyclePunct ? b : null; txSel = null; setWords(W.map((w, k) => k < a || k > b || (i != null && k !== i) ? w : { ...w, w: fn(w.w) })); }
+function txOpenFix() { const r = txRange(); if (!r) return; if (playing) stop(); txFix = { val: txPlain(...r) }; txFix.was = txFix.val; paintTxSel(); const t = $('#fixT'); t.focus({ preventScroll: true }); t.select(); }
+function txBindFix(r) {
+  const f = $('.txpop'), t = $('#fixT'), all = $('#fixAll'), same = R.findWords(project.words, txFix.was).filter(h => h[0] > r[1] || h[1] < r[0]);
+  const upd = () => { txFix.val = t.value; const v = t.value.trim(), on = !!v && same.length > 0 && v.replace(/[.,!?]+$/, '') !== txFix.was.replace(/[.,!?]+$/, ''); all.hidden = !on; all.textContent = `Fix all ${same.length + 1}`; all.title = `“${txFix.was}” is in the script ${same.length + 1} times`; $('#fixOk').textContent = v ? 'Save' : 'Hide'; };
+  t.oninput = upd; upd();
+  t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); txFix = null; paintTxSel(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !all.hidden) { e.preventDefault(); all.click(); } };
+  f.onsubmit = e => { e.preventDefault(); if (!txSaveFix()) { txFix = null; paintTxSel(); } };
+  const turn = fn => { const a = t.selectionStart; t.value = t.value.split(/(\s+)/).map((x, i, l) => /\S/.test(x) && (fn === R.cycleCaps || i === l.length - 1) ? fn(x) : x).join(''); t.focus(); t.setSelectionRange(a, a); upd(); };
+  $('#fixAa').onclick = () => turn(R.cycleCaps); $('#fixPu').onclick = () => { t.value = t.value.trimEnd(); turn(R.cyclePunct); };
+  all.onclick = () => { const x = R.replaceRanges(project.words, [r, ...same], t.value, r, duration()); txFix = txSel = null; setWords(x.words, `Fixed in ${x.n} places`); };
+}
+/* true when something changed */
+function txSaveFix(away) {
+  const r = txRange(), v = txFix.val.trim(); if (!r || v === txFix.was || (away && !v)) return false;
+  const x = R.rewriteWords(project.words, r[0], r[1], v, duration()); txFix = null; txSel = null; setWords(x.words, v ? 'Text fixed. The video is the same' : 'Hidden from the captions. The video is the same'); return true;
+}
+
+/* --- type freely: the script as a normal document --- */
+function txTypeHTML() { return `<p class="desc txhint">Type like in a document. Only the words change, the video stays the same.</p><textarea id="txEd" class="txed" spellcheck="true" aria-label="Your script">${esc(R.scriptText(project.words))}</textarea><p class="desc">Words you delete here are hidden from the captions. To cut them out of the video, use <b>Pick words</b>.</p>`; }
+function txBindType() {
+  const t = $('#txEd'), fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }; txBase = null; fit();
+  const word = () => { const n = (t.value.slice(0, t.selectionStart).match(/\S+/g) || []).length, i = /\S/.test(t.value[t.selectionStart - 1] || '') ? n - 1 : n, l = R.shownWords(project.words); return l[clamp(i, 0, l.length - 1)]; };
+  const show = () => { if (playing) return; const w = word(); if (w && (curT < w.s - .01 || curT > w.e)) seekTo(w.s + .01); else draw(); };
+  t.oninput = () => { if (!txBase) txBase = project.words; fit(); clearTimeout(txT); txT = setTimeout(() => { txApply(); show(); }, 160); };
+  t.onclick = () => { if (playing) stop(); show(); };
+  t.onblur = () => txFlush();
+  t.onkeydown = e => { if (e.altKey && e.key.toLowerCase() === 'c' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); txSetMode('pick'); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); e.stopPropagation(); txOpenFind(true); } };
+}
+function txApply() { const t = $('#txEd'); clearTimeout(txT); txT = 0; if (!t || !txBase) return; project.words = R.retypeWords(txBase, t.value, duration()); engine.cache = {}; persist(); }
+function txFlush() { if (!txBase) return; txApply(); txBase = null; if (sel && sel.kind === 'word') sel = null; commit(); renderTimeline(); renderInsp(); draw(); }
+
+/* --- find and replace --- */
+function txOpenFind(on) { txFlush(); const r = txRange(); txFix = null; txFind = on ? { q: r ? txPlain(...r) : '', r: '', at: -1 } : null; if (on) { txMode = 'pick'; txSel = null; } renderLeftKeepScroll(); if (on) { const b = $('#left .pbody'); b.scrollTop = 0; $('#fQ').focus(); $('#fQ').select(); } }
+function txBindFind() {
+  const q = $('#fQ'), rp = $('#fR'), hits = () => R.findWords(project.words, txFind.q);
+  const upd = () => { const n = hits().length; $('#fN').textContent = txFind.q.trim() ? (n ? `${n} found` : 'Not in your script') : ''; $('#fNext').disabled = !n; $('#fAll').disabled = !n || !txFind.r.trim(); };
+  const next = () => { const h = hits(); if (!h.length) return; txFind.at = (txFind.at + 1) % h.length; txFix = null; txSel = h[txFind.at].slice(); seekTo(project.words[txSel[0]].s + .01); paintTxSel(); };
+  q.oninput = () => { txFind.q = q.value; txFind.at = -1; upd(); paintTxSel(); }; rp.oninput = () => { txFind.r = rp.value; upd(); }; upd();
+  $('#fNext').onclick = next; $('#txF').onsubmit = e => { e.preventDefault(); next(); };
+  q.onkeydown = rp.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); txOpenFind(false); } else if (e.key === 'Enter') { e.preventDefault(); if (e.target === rp && !$('#fAll').disabled) $('#fAll').click(); else next(); } };
+  $('#fAll').onclick = () => { const x = R.replaceRanges(project.words, hits(), txFind.r, null, duration()); txSel = txFix = null; txFind = { q: '', r: '', at: -1 }; setWords(x.words, `Replaced in ${x.n} place${x.n === 1 ? '' : 's'}`); };
+}
+/* Script-panel keys: C correct · Alt C type freely · Ctrl F find · hold Z or X and click for capitals or punctuation */
+function txKey(e) {
+  if (tab !== 'transcript' || !project.words.length || $('#modal').classList.contains('on')) return false; const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && !e.altKey && !e.shiftKey && k === 'f') { txOpenFind(true); return true; }
+  if (e.altKey && !mod && (k === 'c' || e.code === 'KeyC')) { txSetMode(txMode === 'text' ? 'pick' : 'text'); return true; }
+  if (mod || e.altKey) return false;
+  if (k === 'c' && txSel) { txOpenFix(); return true; }
+  if ((k === 'z' || k === 'x') && txMode === 'pick') { txHeld = k; return true; }
+  return false;
+}
+document.addEventListener('keyup', e => { if (e.key.toLowerCase() === txHeld) txHeld = ''; }); window.addEventListener('blur', () => { txHeld = ''; });
 function renderLeftKeepScroll() { const b = $('#left .pbody'), y = b ? b.scrollTop : 0; renderLeft(); const b2 = $('#left .pbody'); if (b2) b2.scrollTop = y; }
 let lastNow = -1;
-function markNowWord() { const i = project.words.findIndex(w => curT >= w.s && curT < w.e + .05); if (i === lastNow) return; $$('#txt .now').forEach(s => s.classList.remove('now')); lastNow = i; if (i >= 0) { const s = $(`#txt [data-i="${i}"]`); if (s) { s.classList.add('now'); if (playing) s.scrollIntoView({ block: 'nearest' }); } } }
+function markNowWord() { let i = -1; for (let k = 0; k < project.words.length; k++) { const w = project.words[k]; if (w.s > curT) break; if (curT < w.e + .05) i = k; } if (i === lastNow && $('#txt .now')) return; $$('#txt .now').forEach(s => s.classList.remove('now')); lastNow = i; if (i >= 0) { const s = $(`#txt [data-i="${i}"]`); if (s) { s.classList.add('now'); if (playing) s.scrollIntoView({ block: 'nearest' }); } } }
 async function runAsr(opts) {
   if (asrBusy) return; if (!project.clips.some(c => c.track === 'video' && media[c.media]?.audioBuf)) return toast('Add a video with sound first');
   asrBusy = true; const bar = $('#asrBar'), st = $('#asrSt'); if (bar) bar.style.display = 'block';
@@ -819,7 +915,7 @@ function fitSlot(track, t, len, ignoreId) {
 function findSel() { if (!sel) return null; if (sel.kind === 'fx') return project.fx.find(f => f.id === sel.id); if (sel.kind === 'clip') return project.clips.find(c => c.id === sel.id); if (sel.kind === 'word') return project.words[sel.id]; return null; }
 let multi = null; // [{kind,id}] when many items are selected (Ctrl+A or a track name)
 function isSel(kind, id) { return multi ? multi.some(m => m.kind === kind && m.id === id) : sel?.kind === kind && sel.id === id; }
-function select(kind, id) { multi = null; sel = kind ? { kind, id } : null; renderTimeline(); renderInsp(); placeHandle(); }
+function select(kind, id) { multi = null; if (kind && txSel) { txSel = txFix = null; paintTxSel(); } sel = kind ? { kind, id } : null; renderTimeline(); renderInsp(); placeHandle(); }
 const CAPTION_FX = ['pop-captions', 'caption-studio', 'subtle-captions'];
 function groupItems(group) {
   const fx = project.fx, out = [];
@@ -848,7 +944,7 @@ function deleteSel() {
   const o = findSel(); if (!o) return;
   if (sel.kind === 'fx') project.fx = project.fx.filter(f => f !== o);
   if (sel.kind === 'clip') { project.clips = project.clips.filter(c => c !== o); delete clipEls[o.id]; }
-  if (sel.kind === 'word') project.words.splice(sel.id, 1);
+  if (sel.kind === 'word') project.words = project.words.filter((w, i) => i !== sel.id);
   sel = null; engine.cache = {}; commit(); renderAll(); seekTo(curT); toast('Deleted', 2500, { label: 'Undo', fn: undo });
 }
 function duplicateSel() {
@@ -871,7 +967,7 @@ function splitAt() {
 }
 function applyPreset(k) {
   const p = R.PRESETS[k]; if (!project.words.length) toast('Tip: transcribe first — styles key off your words', 3500);
-  const had = project.fx.length; project.fx = p.build(project.words, duration());
+  const had = project.fx.length; project.fx = p.build(R.shownWords(project.words), duration());
   for (const c of cutPoints()) if (k !== 'clean-creator') project.fx.push(R.fxi(k === 'cinematic' ? 'dip' : k === 'editorial' ? 'swipe' : 'zoom-through', Math.max(0, c - .3), c + .3, {}));
   engine.cache = {}; commit(); select(null); seekTo(curT);
   toast(`${p.name} applied${had ? ' — replaced ' + had + ' effects' : ''}`, 3000, { label: 'Undo', fn: undo });
@@ -907,7 +1003,7 @@ function renderTimeline() {
     (fxRows[f.lane ?? 0] || fxRows[0])?.appendChild(el); bindItem(el, 'fx', f);
   }
   const capLane = $('.trow.cap .tlane');
-  project.words.forEach((w, i) => { const el = document.createElement('div'); el.className = 'word' + (isSel('word', i) ? ' sel' : ''); el.style.left = w.s * pxs + 'px'; el.style.width = Math.max(4, (w.e - w.s) * pxs - 1) + 'px'; el.textContent = pxs > 25 ? w.w : ''; el.title = w.w; el.onpointerdown = e => { e.stopPropagation(); select('word', i); seekTo(w.s + .01); }; capLane.appendChild(el); });
+  project.words.forEach((w, i) => { const el = document.createElement('div'); el.className = 'word' + (isSel('word', i) ? ' sel' : '') + (w.hide ? ' hid' : ''); el.style.left = w.s * pxs + 'px'; el.style.width = Math.max(4, (w.e - w.s) * pxs - 1) + 'px'; el.textContent = pxs > 25 ? w.w : ''; el.title = w.w; el.onpointerdown = e => { e.stopPropagation(); select('word', i); seekTo(w.s + .01); }; capLane.appendChild(el); });
   for (const c of project.clips) {
     const lane = $(c.track === 'video' ? '.trow.vid .tlane' : '.trow.aud .tlane'), d = project.media[c.media] || { name: 'missing', type: 'video' };
     const el = document.createElement('div'); el.className = `item clip ${c.track === 'audio' ? 'aud' : ''} ${d.type === 'image' ? 'img' : ''} ${c.muted ? 'muted' : ''} ${isSel('clip', c.id) ? 'sel' : ''}`;
@@ -1089,9 +1185,9 @@ function renderInsp() {
     I.innerHTML = `<div class="isec"><div class="ititle"><div class="dot" style="background:var(--acc)">${ic('cc')}</div><div><b>Caption word</b><code>#${sel.id + 1} of ${project.words.length}</code></div></div></div>
       <div class="isec"><div class="field"><label>Text</label><input type="text" id="wW" value="${esc(o.w)}"></div><div class="two"><div class="field"><label>Start</label><input type="number" step=".05" id="wS" value="${o.s}"></div><div class="field"><label>End</label><input type="number" step=".05" id="wE" value="${o.e}"></div></div>
       <div class="acts"><button class="btn ghost" id="wPrev">${ic('left')}Prev</button><button class="btn ghost" id="wNext">Next${ic('right')}</button><button class="btn ghost" id="wCut" title="Cut this word from the video">${ic('cut')}Cut</button></div></div>`;
-    $('#wW').oninput = e => { o.w = e.target.value; engine.cache = {}; draw(); }; $('#wW').onchange = () => { commit(); renderTimeline(); if (tab === 'transcript') renderLeftKeepScroll(); };
-    $('#wS').onchange = e => { o.s = +e.target.value; o.e = Math.max(o.e, o.s + .05); engine.cache = {}; commit(); renderTimeline(); };
-    $('#wE').onchange = e => { o.e = Math.max(o.s + .05, +e.target.value); engine.cache = {}; commit(); renderTimeline(); };
+    const put = k => { project.words = project.words.map((w, i) => i === sel.id ? { ...w, ...k } : w); engine.cache = {}; draw(); }; $('#wW').oninput = e => put({ w: e.target.value }); $('#wW').onchange = () => { commit(); renderTimeline(); if (tab === 'transcript') renderLeftKeepScroll(); };
+    $('#wS').onchange = e => { const w = project.words[sel.id], s = +e.target.value; put({ s, e: Math.max(w.e, s + .05) }); commit(); renderTimeline(); };
+    $('#wE').onchange = e => { put({ e: Math.max(project.words[sel.id].s + .05, +e.target.value) }); commit(); renderTimeline(); };
     $('#wPrev').onclick = () => { if (sel.id > 0) { select('word', sel.id - 1); seekTo(project.words[sel.id].s + .01); } };
     $('#wNext').onclick = () => { if (sel.id < project.words.length - 1) { select('word', sel.id + 1); seekTo(project.words[sel.id].s + .01); } };
     $('#wCut').onclick = () => { const i = sel.id, w = project.words[i], nx = project.words[i + 1]; cutRanges([[w.s - .03, nx ? Math.min(nx.s - .02, w.e + .04) : w.e + .04]]); };
@@ -1188,15 +1284,15 @@ $('#fMedia').onchange = async e => {
 $('#fRelink').onchange = async e => { const f = e.target.files[0]; if (!f || !relinkId) return; await importFiles([f], { relinkId }); relinkId = null; commit(); renderAll(); seekTo(curT); toast('Media relinked'); };
 
 /* ================= RECIPES ================= */
-function recipeOut() { const { name, accent, aspect, size, fps, fx, words, clips, media: md, audio, markers, inP, outP, mix, sfx } = project; return { app: 'reelsmith', v: 3, name, accent, aspect, size, fps, duration: +duration().toFixed(3), fx, words, clips, media: md, audio, sfx, autoSfx: !!audio.autoSfx, markers, inP, outP, mix }; }
+function recipeOut() { const { name, accent, aspect, size, fps, fx, words, clips, media: md, audio, markers, inP, outP, mix, sfx } = project; return { app: 'reelsmith', v: 3, name, accent, aspect, size, fps, duration: +duration().toFixed(3), fx, words: R.shownWords(words), hiddenWords: words.some(w => w.hide) ? words.filter(w => w.hide) : undefined, clips, media: md, audio, sfx, autoSfx: !!audio.autoSfx, markers, inP, outP, mix }; }
 function importRecipe(j) {
   if (!j || typeof j !== 'object') return toast('That file is not a recipe');
   if (Array.isArray(j)) { project.words = j.filter(w => w.w != null); ensureCaptions(); engine.cache = {}; commit(); renderAll(); return toast(`${project.words.length} timed words imported`); }
-  if (j.words) project.words = j.words; if (j.accent) project.accent = j.accent; if (j.name) project.name = j.name; if (j.aspect) project.aspect = j.aspect; if (j.size) project.size = j.size; if (j.audio) Object.assign(project.audio, j.audio);
+  if (j.words) project.words = j.hiddenWords ? j.words.concat(j.hiddenWords.map(w => ({ ...w, hide: 1 }))).sort((a, b) => a.s - b.s) : j.words; if (j.accent) project.accent = j.accent; if (j.name) project.name = j.name; if (j.aspect) project.aspect = j.aspect; if (j.size) project.size = j.size; if (j.audio) Object.assign(project.audio, j.audio);
   if (j.media) for (const [id, m] of Object.entries(j.media)) if (!project.media[id]) project.media[id] = m;
   if (j.clips?.length) project.clips = j.clips; if (j.markers) project.markers = j.markers; if ('inP' in j) project.inP = j.inP; if ('outP' in j) project.outP = j.outP; if (j.mix) project.mix = j.mix;
   if (Array.isArray(j.sfx)) project.sfx = j.sfx.filter(e => e && e.sound).map(e => ({ at: +(e.at ?? e.start ?? 0), sound: String(e.sound), vol: e.vol ?? .6 })); if ('autoSfx' in j) project.audio.autoSfx = !!j.autoSfx;
-  let fx = j.fx || []; if (j.preset && R.PRESETS[j.preset] && !fx.length) fx = R.PRESETS[j.preset].build(project.words, duration());
+  let fx = j.fx || []; if (j.preset && R.PRESETS[j.preset] && !fx.length) fx = R.PRESETS[j.preset].build(R.shownWords(project.words), duration());
   project.fx = fx.filter(f => R.FX[f.type]).map(f => ({ id: f.id || uid(f.type), type: f.type, start: +f.start || 0, end: f.end === 'end' || f.end == null ? duration() : +f.end, params: f.params || {} }));
   applyAspect(); engine.cache = {}; sel = null; commit(); renderAll(); seekTo(curT); toast(`Recipe loaded — ${project.fx.length} effects`);
 }
@@ -1402,7 +1498,7 @@ async function exportAudio() {
   saveBlob(new Blob([muxer.target.buffer], { type: 'audio/mp4' }), `${slug()}-audio.m4a`);
 }
 /* captions zip (stored, no compression) */
-function captionCues() { return R.groupWords(project.words, 7, 42).map(g => ({ s: g.s, e: Math.max(g.e, g.s + .5), text: g.words.map(w => w.w).join(' ') })); }
+function captionCues() { return R.groupWords(R.shownWords(project.words), 7, 42).map(g => ({ s: g.s, e: Math.max(g.e, g.s + .5), text: g.words.map(w => w.w).join(' ') })); }
 function tcode(t, comma) { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = Math.floor(t % 60), ms = Math.round((t % 1) * 1000); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${comma ? ',' : '.'}${String(ms).padStart(3, '0')}`; }
 function crc32(u8) { let c, crc = 0xFFFFFFFF; for (let n = 0; n < u8.length; n++) { c = (crc ^ u8[n]) & 0xFF; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ 0xFFFFFFFF) >>> 0; }
 function zip(files) {
@@ -1419,7 +1515,7 @@ function zip(files) {
 }
 function saveCaptionsZip() {
   if (!project.words.length) return toast('Transcribe first');
-  const cues = captionCues(), srt = cues.map((c, i) => `${i + 1}\n${tcode(c.s, true)} --> ${tcode(c.e, true)}\n${c.text}\n`).join('\n'), vtt = 'WEBVTT\n\n' + cues.map(c => `${tcode(c.s)} --> ${tcode(c.e)}\n${c.text}\n`).join('\n'), txt = project.words.map(w => w.w).join(' ');
+  const cues = captionCues(), srt = cues.map((c, i) => `${i + 1}\n${tcode(c.s, true)} --> ${tcode(c.e, true)}\n${c.text}\n`).join('\n'), vtt = 'WEBVTT\n\n' + cues.map(c => `${tcode(c.s)} --> ${tcode(c.e)}\n${c.text}\n`).join('\n'), txt = R.shownWords(project.words).map(w => w.w).join(' ');
   saveBlob(zip([[`${slug()}.srt`, srt], [`${slug()}.vtt`, vtt], [`${slug()}-transcript.txt`, txt]]), `${slug()}-captions.zip`);
 }
 
@@ -1441,6 +1537,7 @@ document.addEventListener('drop', async e => { if (e.defaultPrevented) return; e
 document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || busy) return;
   const mod = e.ctrlKey || e.metaKey;
+  if (txKey(e)) { e.preventDefault(); return; }
   if (!$('#modal').classList.contains('on') && erKey(e)) return;
   if (e.code === 'Space') { e.preventDefault(); playing ? stop() : play(); }
   else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -1454,11 +1551,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { stop(); seekTo(curT + (e.shiftKey ? 1 : 1 / PREVIEW_FPS)); }
   else if (e.key === 'Home') { stop(); seekTo(0); } else if (e.key === 'End') { stop(); seekTo(duration()); }
   else if (e.key === '=' || e.key === '+') setZoom(pxs * 1.4); else if (e.key === '-') setZoom(pxs / 1.4);
-  else if (e.key === 'Escape') { multi = null; select(null); modal(); txSel = null; if (tab === 'transcript') renderLeftKeepScroll(); }
+  else if (e.key === 'Escape') { multi = null; select(null); modal(); txSel = txFix = null; if (tab === 'transcript') renderLeftKeepScroll(); }
 });
 window.addEventListener('resize', () => { fitStage(); renderTimeline(); });
 document.addEventListener('click', e => { const h = e.target.closest('.trow .thead'); if (!h || e.target.closest('button')) return; const row = h.parentElement, ln = row.dataset.lane; const g = ln === 'fx' ? 'fx' : ln === 'cap' ? 'cap' : ln === 'video' ? 'video' : ln === 'audio' ? 'audio' : null; if (g) selectGroup(g); });
-function renderAll() { $('#pname').value = project.name; if ($('#crumbName')) $('#crumbName').textContent = project.name; renderLeft(); renderTimeline(); renderInsp(); $('#empty').classList.toggle('hide', project.clips.some(c => c.track === 'video')); }
+function renderAll() { $('#pname').value = project.name; if ($('#crumbName')) $('#crumbName').textContent = project.name; tab === 'transcript' ? renderLeftKeepScroll() : renderLeft(); renderTimeline(); renderInsp(); $('#empty').classList.toggle('hide', project.clips.some(c => c.track === 'video')); }
 window.REELSMITH = { project: () => project, applyTemplate, findTemplate, setAspect, exportVideo, exportGif, exportSequence, exportWav, ensureLanes, importRecipe, seekTo, addFx, addClipFromMedia, importFiles, splitAt, undo, redo, select, media, setZoom, play, stop, cutRanges, runAsr, buildMix, freshMix, get mixBuf() { return mixBuf; } };
 
 (async () => {
@@ -1524,7 +1621,7 @@ function animTemplate(card, t) {
 function applyTemplate(t) {
   if (!project.clips.some(c => c.track === 'video')) return toast('Add a video first');
   if (!project.words.length) toast('Tip: transcribe first — templates key off your words', 3500);
-  const had = project.fx.length, r = R.applyTemplate(t, project.words, duration(), cutPoints(), { name: LS.get('reelsmith.name') || 'Vinay Juneja' });
+  const had = project.fx.length, r = R.applyTemplate(t, R.shownWords(project.words), duration(), cutPoints(), { name: LS.get('reelsmith.name') || 'Vinay Juneja' });
   project.fx = r.fx; if (r.accent) project.accent = r.accent;
   if (r.aspect && r.aspect !== project.aspect && R.ASPECTS[r.aspect]) { project.aspect = r.aspect; applyAspect(); }
   if (r.audio) Object.assign(project.audio, r.audio);
@@ -1621,7 +1718,7 @@ function openMenu(btn, items, run) { const m = $('#moreMenu'); if (m.classList.c
   m.dataset.for = btn.id; m.innerHTML = items.map(([id, i, l, k]) => `<button role="menuitem" data-go="${id}">${ic(i)}<span>${l}</span>${k ? `<span class="kbd">${k}</span>` : ''}</button>`).join('');
   const r = btn.getBoundingClientRect(), up = r.top > innerHeight / 2, narrow = innerWidth < 640; m.style.width = narrow ? 'auto' : ''; m.style.left = narrow ? '8px' : Math.max(8, Math.min(innerWidth - 248, r.right - 240)) + 'px'; m.style.right = narrow ? '8px' : 'auto'; m.style.top = up ? 'auto' : (r.bottom + 6) + 'px'; m.style.bottom = up ? (innerHeight - r.top + 6) + 'px' : 'auto'; m.style.transformOrigin = up ? 'bottom right' : 'top right';
   m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { m.classList.remove('on'); run(b.dataset.go); }); m.classList.add('on'); }
-function showKeys() { modal(`<h3 style="margin:0 0 14px">Keyboard shortcuts</h3><dl class="kv" style="font-size:13px;gap:9px 24px"><dt>Play / pause</dt><dd><span class="kbd">Space</span></dd><dt>Split at playhead</dt><dd><span class="kbd">S</span></dd><dt>Delete</dt><dd><span class="kbd">Del</span></dd><dt>Ripple delete</dt><dd><span class="kbd">⇧ Del</span></dd><dt>Duplicate</dt><dd><span class="kbd">Ctrl D</span></dd><dt>Undo / redo</dt><dd><span class="kbd">Ctrl Z</span> <span class="kbd">Ctrl ⇧ Z</span></dd><dt>Marker / all markers</dt><dd><span class="kbd">M</span> <span class="kbd">⇧ M</span></dd><dt>Previous / next marker</dt><dd><span class="kbd">;</span> <span class="kbd">'</span></dd><dt>In / out / clear</dt><dd><span class="kbd">I</span> <span class="kbd">O</span> <span class="kbd">Alt X</span></dd><dt>Freeze frame</dt><dd><span class="kbd">F</span></dd><dt>Snapping</dt><dd><span class="kbd">N</span></dd><dt>Search everything</dt><dd><span class="kbd">Ctrl K</span></dd></dl><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn pri" id="kOk">Done</button></div>`); const mb = $('#mbox'); if (mb) mb.style.maxWidth = '520px'; $('#kOk').onclick = () => modal(null); $('#kOk').focus(); }
+function showKeys() { modal(`<h3 style="margin:0 0 14px">Keyboard shortcuts</h3><dl class="kv" style="font-size:13px;gap:9px 24px"><dt>Play / pause</dt><dd><span class="kbd">Space</span></dd><dt>Split at playhead</dt><dd><span class="kbd">S</span></dd><dt>Delete</dt><dd><span class="kbd">Del</span></dd><dt>Ripple delete</dt><dd><span class="kbd">⇧ Del</span></dd><dt>Duplicate</dt><dd><span class="kbd">Ctrl D</span></dd><dt>Correct a script word</dt><dd><span class="kbd">C</span></dd><dt>Type the script freely</dt><dd><span class="kbd">Alt C</span></dd><dt>Find in the script</dt><dd><span class="kbd">Ctrl F</span></dd><dt>Script word: capitals / punctuation</dt><dd>hold <span class="kbd">Z</span> / <span class="kbd">X</span> + click</dd><dt>Undo / redo</dt><dd><span class="kbd">Ctrl Z</span> <span class="kbd">Ctrl ⇧ Z</span></dd><dt>Marker / all markers</dt><dd><span class="kbd">M</span> <span class="kbd">⇧ M</span></dd><dt>Previous / next marker</dt><dd><span class="kbd">;</span> <span class="kbd">'</span></dd><dt>In / out / clear</dt><dd><span class="kbd">I</span> <span class="kbd">O</span> <span class="kbd">Alt X</span></dd><dt>Freeze frame</dt><dd><span class="kbd">F</span></dd><dt>Snapping</dt><dd><span class="kbd">N</span></dd><dt>Search everything</dt><dd><span class="kbd">Ctrl K</span></dd></dl><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn pri" id="kOk">Done</button></div>`); const mb = $('#mbox'); if (mb) mb.style.maxWidth = '520px'; $('#kOk').onclick = () => modal(null); $('#kOk').focus(); }
 $('#bMore').onclick = e => { e.stopPropagation(); openMenu(e.currentTarget, MORE, id => id === 'keys' ? showKeys() : id === 'format' ? setTimeout(() => $('#ratio').click(), 0) : $('#' + id).click()); };
 $('#bTools').onclick = e => { e.stopPropagation(); openMenu(e.currentTarget, TOOLS, id => ({ mark: erAddMarker, marks: erMarkerList, in: erSetIn, out: erSetOut, clrio: erClearIO, ripple: erRippleDelete, beat: erCutToBeat })[id]()); };
 document.addEventListener('keydown', e => { if ((e.key === '?' || (e.key === '/' && e.shiftKey)) && !e.ctrlKey && !e.metaKey && !e.target.matches('input,textarea,select,[contenteditable]')) { e.preventDefault(); showKeys(); } });

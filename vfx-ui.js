@@ -32,9 +32,9 @@ function startParams(type) {
   return o;
 }
 const hasVoice = () => project.clips.some(c => c.track === 'video' && media[c.media]?.audioBuf);
-const spokenText = (f, n = 99) => project.words.filter(w => w.s >= f.start - .08 && w.s < f.end - .05).slice(0, n).map(w => w.w).join(' ');
+const spokenText = (f, n = 99) => R.shownWords(project.words).filter(w => w.s >= f.start - .08 && w.s < f.end - .05).slice(0, n).map(w => w.w).join(' ');
 VX.add = (type, at) => {
-  const d = R.FX[type], W = project.words; at = at ?? curT; let f = null;
+  const d = R.FX[type], W = R.shownWords(project.words); at = at ?? curT; let f = null;
   /* caption looks run the whole video and swap with each other instead of stacking */
   if (d.whole) {
     const old = project.fx.filter(x => R.FX[x.type]?.whole); project.fx = project.fx.filter(x => !old.includes(x));
@@ -62,7 +62,7 @@ VX.add = (type, at) => {
 /* after the script arrives, titles dropped before it snap to the sentence they were put on */
 function refit() {
   let n = 0;
-  for (const f of project.fx) { if (!f.fitSay) continue; delete f.fitSay; const sp = R.vxAutoSpan(f.type, project.words, f.start, duration()); if (!sp) continue; f.start = sp.start; f.end = sp.end; if (!laneFree(f.lane ?? 0, f.start, f.end, f.id)) { let l = 0; while (!laneFree(l, f.start, f.end, f.id)) l++; f.lane = l; } n++; }
+  for (const f of project.fx) { if (!f.fitSay) continue; delete f.fitSay; const sp = R.vxAutoSpan(f.type, R.shownWords(project.words), f.start, duration()); if (!sp) continue; f.start = sp.start; f.end = sp.end; if (!laneFree(f.lane ?? 0, f.start, f.end, f.id)) { let l = 0; while (!laneFree(l, f.start, f.end, f.id)) l++; f.lane = l; } n++; }
   if (n) { compactLanes(); commit(); }
   renderTimeline(); renderInsp(); seekTo(curT);
   if (project.words.length) toast(n ? `${n === 1 ? 'Your title now follows' : n + ' titles now follow'} what you say` : 'Titles now read what you say', 2600);
@@ -189,7 +189,7 @@ function mediaCtl(o, k, s, v) {
 function groupsOf(d) { const g = {}; for (const [k, s] of Object.entries(d.params)) { const n = s.group || 'Settings'; (g[n] = g[n] || []).push([k, s]); } return g; }
 /* Text group for titles that can read the script */
 function textGroup(o, d, rows) {
-  const src = R.vxSrc(o), W = project.words, T = src === 'script' && W.length ? R.vxScriptText(o, W) : null;
+  const src = R.vxSrc(o), W = R.shownWords(project.words), T = src === 'script' && W.length ? R.vxScriptText(o, W) : null;
   const seg = `<div class="vrow col"><label>Text from</label><div class="vchips2 seg2" id="vxSrc"><button data-v="script" class="${src === 'script' ? 'on' : ''}">${ic('mic')}Script (auto)</button><button data-v="custom" class="${src === 'custom' ? 'on' : ''}">${ic('type')}My text</button></div></div>`;
   if (src === 'custom') return seg + rows.filter(([k]) => k !== 'src').map(([k, s]) => rowCtl(o, k, s)).join('');
   if (!W.length) return seg + `<div class="vnote">${ic('mic')}<div><b>${asrBusy ? 'Reading your video…' : 'No script yet'}</b><span id="asrSt">${asrBusy ? 'Listening to what you say' : hasVoice() ? 'Free speech-to-text runs right here in your browser. The title switches to your words when it finishes.' : 'Add a video with your voice to the timeline first.'}</span><div class="pbar" id="asrBar" style="display:${asrBusy ? 'block' : 'none'}"><i></i></div>${asrBusy || !hasVoice() ? '' : `<button class="btn sm pri" id="vxAsr">${ic('mic')}Read my video</button>`}</div></div>`;
@@ -198,13 +198,13 @@ function textGroup(o, d, rows) {
   return seg + `<div class="vsay">“${esc(said)}”<small>Words appear the moment you say them. Move or stretch the title and they follow. Tap a line to change it.</small></div>` +
     rows.filter(([k, s]) => k !== 'src' && !s.onlyCustom && (s.type === 'text' || s.type === 'number')).map(([k, s]) => `<div class="vrow txt auto"><label title="${esc(s.label)}">${esc(s.label)}</label><input type="text" data-auto="${k}" value="${esc(T[k] ?? '')}" readonly title="Tap to change it — the title switches to My text" spellcheck="false"></div>`).join('');
 }
-function toCustom(o, d) { const T = R.vxScriptText(o, project.words); if (T && !T.empty) for (const [k, v] of Object.entries(T)) o.params[k] = v; o.params.src = 'custom'; }
+function toCustom(o, d) { const T = R.vxScriptText(o, R.shownWords(project.words)); if (T && !T.empty) for (const [k, v] of Object.entries(T)) o.params[k] = v; o.params.src = 'custom'; }
 function bindScript(o, d) {
   const seg = $('#vxSrc'); if (!seg) return;
   seg.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v; if (v === R.vxSrc(o)) return; if (v === 'custom') toCustom(o, d); else o.params.src = 'script'; engine.cache = {}; commit(); renderTimeline(); renderInsp(); draw(); };
   document.querySelectorAll('#insp [data-auto]').forEach(inp => { inp.onclick = inp.onfocus = () => { const k = inp.dataset.auto; toCustom(o, d); engine.cache = {}; commit(); renderTimeline(); renderInsp(); draw(); const el = $('#vp_' + k); if (el) { el.focus(); el.select && el.select(); } toast('Switched to My text — type away', 1600); }; });
   if ($('#vxAsr')) $('#vxAsr').onclick = () => { o.fitSay = 1; runAsr({ captions: false }); renderInsp(); };
-  if ($('#vxFit')) $('#vxFit').onclick = () => { const sp = R.vxAutoSpan(o.type, project.words, curT, duration()); if (!sp) return toast('No words after the playhead'); o.start = sp.start; o.end = sp.end; if (!laneFree(o.lane ?? 0, o.start, o.end, o.id)) { let l = 0; while (!laneFree(l, o.start, o.end, o.id)) l++; o.lane = l; } engine.cache = {}; commit(); renderTimeline(); renderInsp(); seekTo(o.start + (o.end - o.start) * .72); };
+  if ($('#vxFit')) $('#vxFit').onclick = () => { const sp = R.vxAutoSpan(o.type, R.shownWords(project.words), curT, duration()); if (!sp) return toast('No words after the playhead'); o.start = sp.start; o.end = sp.end; if (!laneFree(o.lane ?? 0, o.start, o.end, o.id)) { let l = 0; while (!laneFree(l, o.start, o.end, o.id)) l++; o.lane = l; } engine.cache = {}; commit(); renderTimeline(); renderInsp(); seekTo(o.start + (o.end - o.start) * .72); };
 }
 VX.insp = (I, o, d) => {
   const g = groupsOf(d), hasVfx = !!g.VFX && !d.noDepth || (g.VFX && d.noDepth), tabs = [['ess', 'sliders', 'Essential'], ...(g.VFX ? [['vfx', 'spark', 'VFX']] : []), ['time', 'clock', 'Timing']];

@@ -111,6 +111,8 @@ function falseStarts(ws) {
 }
 const CAP_TYPES = ['pop-captions', 'caption-studio', 'subtle-captions'];
 function capStyles() { const out = []; for (const t of CAP_TYPES) { const d = R.FX[t]; if (!d) continue; const st = d.params.style; st.options.forEach((o, i) => out.push({ type: t, style: o, name: st.labels ? st.labels[i] : (t === 'caption-studio' && R.CAPTION_STUDIO?.[o]?.name) || String(o).replace(/(^|-)(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase()) })); } return out; }
+/* what a word should read as: your correction, or what was heard. Cuts keep using the original words, so fixing text never changes the edit */
+const said = w => w.cap ?? w.w;
 let PL = null, planV = 0;
 function planDirty() { PL = null; planV++; if (eng) { eng.cache = {}; eng.stores = {}; eng.freezes = {}; } }
 function plan() {
@@ -131,7 +133,9 @@ function plan() {
     });
   }
   segs.forEach(g => { g.start = T; T += Math.max(.04, g.out - g.in); });
-  let words = []; for (const g of segs) for (const i of g.idx) { const w = g.c.words[i]; words.push({ w: w.w, s: +(g.start + Math.max(0, w.s - g.in)).toFixed(3), e: +(g.start + Math.min(g.out - g.in, w.e - g.in)).toFixed(3), clip: g.c.id, i }); }
+  let words = []; for (const g of segs) for (const i of g.idx) { const w = g.c.words[i], s0 = +(g.start + Math.max(0, w.s - g.in)).toFixed(3), e0 = +(g.start + Math.min(g.out - g.in, w.e - g.in)).toFixed(3), t = said(w).split(/\s+/).filter(Boolean), l = words[words.length - 1];
+    if (!t.length) { if (!w.hid && l && l.clip === g.c.id && l.s >= g.start - .01) l.e = e0; continue; }   // joined to the word before by a correction, or hidden
+    const tot = t.reduce((a, x) => a + x.length + 2, 0); let at = s0; t.forEach((x, k) => { const e = k === t.length - 1 ? e0 : +(at + (e0 - s0) * (x.length + 2) / tot).toFixed(3); words.push({ w: x, s: at, e, clip: g.c.id, i }); at = e; }); }
   let D = T, lengthCut = {};
   let maxLen = s.maxLen || 0; if (s.matchRef && P.ref && !maxLen) maxLen = Math.max(6, P.ref.dur);
   if (maxLen && D > maxLen + .3) { // keep whole sentences from the start
@@ -211,7 +215,7 @@ function touchVersion() { const v = P.versions[P.cur]; if (v) { Object.assign(v,
 function summary() { const p = plan(), c = p.counts, bits = []; if (p.pauses) bits.push(`${p.pauses} jump cut${p.pauses > 1 ? 's' : ''} where pauses were`); if (c.filler) bits.push(`${c.filler} filler${c.filler > 1 ? 's' : ''}`); if (c.repeat) bits.push(`${c.repeat} false-start word${c.repeat > 1 ? 's' : ''}`); if (c.manual) bits.push(`${c.manual} word${c.manual > 1 ? 's' : ''} cut by hand`); if (c.length) bits.push(`${c.length} words over length`);
   return `${fmt(p.D)} long (from ${fmt(p.total)} of footage)${bits.length ? ' — cut ' + bits.join(', ') : ''}.`; }
 const COLORS = { yellow: '#FFD60A', white: '#FFFFFF', pink: '#FF3D7F', green: '#5BE36B', blue: '#5BD6F5', purple: '#A78BFA', orange: '#FF8A1F', red: '#FF3B30' };
-function findPhrase(phrase) { const q = phrase.toLowerCase().split(/\s+/).map(norm).filter(Boolean); if (!q.length) return null; for (const c of P.clips) { const ws = c.words || [], N = ws.map(w => norm(w.w)); for (let i = 0; i + q.length <= N.length; i++) { let ok = true; for (let k = 0; k < q.length; k++) if (N[i + k] !== q[k]) { ok = false; break; } if (ok) return { c, i, j: i + q.length - 1 }; } } return null; }
+function findPhrase(phrase) { const q = phrase.toLowerCase().split(/\s+/).map(norm).filter(Boolean); if (!q.length) return null; for (const c of P.clips) { const ws = c.words || [], N = ws.map(w => norm(said(w))); for (let i = 0; i + q.length <= N.length; i++) { let ok = true; for (let k = 0; k < q.length; k++) if (N[i + k] !== q[k]) { ok = false; break; } if (ok) return { c, i, j: i + q.length - 1 }; } } return null; }
 /* stickers and presets asked for in plain words: "Q&A sticker in the first 3 seconds", "remove the poll", "add Swiss Headline" */
 function askExtras(raw) {
   if (!window.RSAsk) return null; const s = P.s, D = plan().D, rq = RSAsk.parse(raw, { D }); if (!rq.any) return null;
@@ -469,7 +473,7 @@ async function downloadProject() {
     if (P.music && MED[P.music.id]?.blob) files.push([root + 'sources/music-' + P.music.name.replace(/[\\/]/g, '_'), new Uint8Array(await MED[P.music.id].blob.arrayBuffer())]);
     for (const v of P.versions) if (v.file) { const b = await DB.get(v.file).catch(() => null); if (b) files.push([root + `exports/v${v.n}.mp4`, new Uint8Array(await b.arrayBuffer())]); }
     const p = plan(); files.push([root + 'project.json', JSON.stringify({ app: 'Reelsmith Auto Edit', ...P, chat: P.chat.slice(-60) }, null, 2)]);
-    files.push([root + 'transcript.txt', P.clips.map(c => `# ${c.name}\n` + (c.words || []).map(w => w.w).join(' ')).join('\n\n')]);
+    files.push([root + 'transcript.txt', P.clips.map(c => `# ${c.name}\n` + (c.words || []).map(said).filter(Boolean).join(' ')).join('\n\n')]);
     files.push([root + 'edit-decisions.txt', `Current edit (v${P.versions[P.cur]?.n || '-'}) — ${fmt(p.D)}\n\n` + p.segs.map((g, i) => `${String(i + 1).padStart(3)}  ${fmt(g.start)}  ${g.c.name}  ${g.in.toFixed(2)}s → ${g.out.toFixed(2)}s`).join('\n')]);
     { const [W0, H0] = R.ASPECTS[P.s.aspect], sg = p.segs.map(g => ({ name: g.c.name, start: g.start, in: g.in, out: g.out, type: g.c.type, mediaDur: g.c.type === 'image' ? 3600 : (g.c.dur || g.out) })); files.push([root + 'timeline.edl', window.Director.edl(sg, { fps: 30, title: P.name })], [root + 'timeline.fcpxml', window.Director.fcpxml(sg, { fps: 30, W: W0, H: H0, title: P.name })]); }
     if (P.director?.voId && MED[P.director.voId]?.blob) files.push([root + 'sources/voiceover.wav', new Uint8Array(await MED[P.director.voId].blob.arrayBuffer())]);
@@ -533,16 +537,50 @@ function renderLeft() {
 }
 /* ---------- transcript ---------- */
 const WHY = { filler: ['var(--cut-filler)', 'Filler'], repeat: ['var(--cut-repeat)', 'False start'], manual: ['var(--cut-manual)', 'Cut by you'], length: ['var(--cut-length)', 'Over length'] };
+let trMode = 'cut', trSel = null, trFix = null, trBack = null;   // transcript tab: cut words | fix words
+const trEnd = (ws, i) => { while (ws[i + 1] && ws[i + 1].cap === '' && !ws[i + 1].hid) i++; return i; };   // a word plus the ones a correction joined to it
+const trView = c => c.words.map(w => ({ w: said(w) || w.w, s: w.s, e: w.e, hide: w.cap === '' }));
+const trText = (c, a, b) => { const l = c.words.slice(a, b + 1); return l.map(said).filter(Boolean).join(' ') || l.map(w => w.w).join(' '); };
+/* put text on words a…b of a clip. Word numbers stay the same, so every cut, effect and card stays where it is */
+function trPut(c, a, b, text) {
+  const rs = plan().why[c.id] || [], all = []; for (let i = a; i <= b; i++) all.push(i); const on = all.filter(i => !rs[i]), ks = on.length ? on : all, src = ks.filter(i => c.words[i].cap !== ''), old = (src.length ? src : ks).map(i => ({ w: said(c.words[i]) || c.words[i].w, s: c.words[i].s, e: c.words[i].e }));
+  const got = text.trim() ? R.alignWords(old, text, old[0].s, old[old.length - 1].e).filter(w => !w.hide) : [], put = {}; got.forEach(g => { let k = ks[0]; for (const i of ks) if (c.words[i].s <= (g.s + g.e) / 2) k = i; (put[k] = put[k] || []).push(g.w); });
+  c.words = c.words.map((w, i) => { if (i < a || i > b) return w; const t = (put[i] || []).join(' '), o = { ...w, cap: t }; delete o.hid; if (t === w.w) delete o.cap; else if (!t && !got.length) o.hid = 1; return o; });
+}
+function trDone(msg) { planDirty(); touchVersion(); trSel = trFix = null; renderTrans(); renderBoard(); seek(Math.min(T, plan().D)); toast(msg); }
+function trSave(all) {
+  const { c: id, a, b } = trSel, c = P.clips.find(x => x.id === id), v = trFix.val.trim(); if (v === trFix.was) { trSel = trFix = null; return renderTrans(); }
+  trBack = JSON.stringify(P.clips.map(x => [x.id, x.words])); let n = 1;
+  if (all) for (const x of P.clips) { if (!x.words || x.off) continue; const W = trView(x); for (const h of R.findWords(W, trFix.was).reverse()) { h[1] = trEnd(x.words, h[1]); if (x.id === id && h[0] <= b && h[1] >= a) continue; const last = [h[0], h[1]]; while (last[1] > last[0] && W[last[1]].hide) last[1]--; trPut(x, h[0], h[1], R.fitText(W, last, v)); n++; } }
+  trPut(c, a, b, v); trDone(n > 1 ? `Fixed in ${n} places` : v ? 'Text fixed. The video is the same' : 'Hidden from the captions. The video is the same');
+}
 function renderTrans() {
-  const el = $('#trans'), p = P.clips.length ? plan() : null;
-  if (!p || !P.clips.some(c => c.words)) { el.innerHTML = `<p class="desc">Your words show up here once the clips are transcribed. Click any word to cut it or bring it back.</p>`; return; }
-  let h = `<div class="hd"><div class="legend">${Object.values(WHY).map(([c, l]) => `<span style="--c:${c}">${l}</span>`).join('')}</div></div><div class="words">`;
-  for (const c of P.clips) { if (!c.words) continue; if (c.off) { h += `<span class="ch">${esc(c.name)} · left out of the edit</span><span class="offw">${esc(c.words.map(w => w.w).join(' '))}</span> `; continue; } const rs = p.why[c.id] || []; h += `<span class="ch">${esc(c.name)}</span>`;
-    c.words.forEach((w, i) => { const r = rs[i], gap = i && w.s - c.words[i - 1].e > Math.max(.6, P.s.maxPause + .2) ? `<span class="gap" title="Pause shortened">${(w.s - c.words[i - 1].e).toFixed(1)}s</span> ` : ''; h += gap + `<span class="w ${r ? 'x' : ''}" data-c="${c.id}" data-i="${i}" ${r ? `style="--c:${WHY[r]?.[0] || 'var(--dim)'}" title="${WHY[r]?.[1] || ''}"` : ''}>${esc(w.w)}</span> `; }); }
-  el.innerHTML = h + '</div>';
-  el.querySelectorAll('.w').forEach(sp => sp.onclick = () => { const id = sp.dataset.c, i = +sp.dataset.i, r = (plan().why[id] || [])[i], man = P.manual[id] = P.manual[id] || {};
-    if (r === 'manual') delete man[i]; else if (r) man[i] = false; else man[i] = true;
-    planDirty(); touchVersion(); renderTrans(); renderBoard(); const w = plan().words.find(x => x.clip === id && x.i === i); seek(w ? w.s : Math.min(T, plan().D)); });
+  const el = $('#trans'), p = P.clips.length ? plan() : null, y = el.scrollTop;
+  if (!p || !P.clips.some(c => c.words)) { el.innerHTML = `<p class="desc">Your words show up here once the clips are transcribed. Click any word to cut it, bring it back or fix its spelling.</p>`; return; }
+  const fix = trMode === 'fix';
+  let h = `<div class="hd"><div class="seg" role="group" aria-label="What a click does"><button id="trCut" class="${fix ? '' : 'on'}" aria-pressed="${!fix}">Cut words</button><button id="trFixB" class="${fix ? 'on' : ''}" aria-pressed="${fix}">Fix words</button></div>${trBack ? '<button class="btn sm" id="trUndo">Undo last fix</button>' : ''}${fix ? '<span class="desc">Click a word, or drag across a few, and type what it should say. The video stays the same.</span>' : `<div class="legend">${Object.values(WHY).map(([c, l]) => `<span style="--c:${c}">${l}</span>`).join('')}</div>`}</div><div class="words ${fix ? 'fx' : ''}">`;
+  for (const c of P.clips) { if (!c.words) continue; if (c.off) { h += `<span class="ch">${esc(c.name)} · left out of the edit</span><span class="offw">${esc(c.words.map(said).filter(Boolean).join(' '))}</span> `; continue; } const rs = p.why[c.id] || []; h += `<span class="ch">${esc(c.name)}</span>`;
+    c.words.forEach((w, i) => { if (w.cap === '' && !w.hid) return; const r = rs[i], gap = i && w.s - c.words[i - 1].e > Math.max(.6, P.s.maxPause + .2) ? `<span class="gap" title="Pause shortened">${(w.s - c.words[i - 1].e).toFixed(1)}s</span> ` : ''; h += gap + `<span class="w ${r ? 'x' : ''} ${w.hid ? 'hid' : ''}" data-c="${c.id}" data-i="${i}" ${r ? `style="--c:${WHY[r]?.[0] || 'var(--dim)'}" title="${WHY[r]?.[1] || ''}"` : w.hid ? 'title="Hidden from the captions"' : ''}>${esc(said(w) || w.w)}</span> `; }); }
+  el.innerHTML = h + '</div>'; el.scrollTop = y;
+  $('#trCut').onclick = () => { trMode = 'cut'; trSel = trFix = null; renderTrans(); setHint(); }; $('#trFixB').onclick = () => { trMode = 'fix'; renderTrans(); setHint(); };
+  if (trBack) $('#trUndo').onclick = () => { const m = new Map(JSON.parse(trBack)); P.clips.forEach(c => { if (m.has(c.id)) c.words = m.get(c.id); }); trBack = null; trDone('Undone'); };
+  if (!fix) { el.querySelectorAll('.w').forEach(sp => sp.onclick = () => { const id = sp.dataset.c, i = +sp.dataset.i, ws = P.clips.find(c => c.id === id).words, r = (plan().why[id] || [])[i], man = P.manual[id] = P.manual[id] || {};
+    for (let k = i; k <= trEnd(ws, i); k++) { if (r === 'manual') delete man[k]; else if (r) man[k] = false; else man[k] = true; }
+    planDirty(); touchVersion(); renderTrans(); renderBoard(); const w = plan().words.find(x => x.clip === id && x.i === i); seek(w ? w.s : Math.min(T, plan().D)); }); return; }
+  const box = el.querySelector('.words'), at = e => { const s = e.target.closest('.w'); return s && { c: s.dataset.c, i: +s.dataset.i }; }; let drag = null;
+  box.onpointerdown = e => { if (e.target.closest('.txpop') || e.button > 0) return; const w = at(e); if (trFix && trFix.val.trim() && trFix.val.trim() !== trFix.was) { e.preventDefault(); return trSave(); } trFix = null; trSel = null; drag = w; if (w) trSel = { c: w.c, a: w.i, b: w.i }; trPaint(true); };
+  box.onpointerover = e => { if (!drag || !(e.buttons & 1)) return; const w = at(e); if (w && w.c === drag.c) { trSel = { c: w.c, a: Math.min(drag.i, w.i), b: Math.max(drag.i, w.i) }; trPaint(true); } };
+  box.onpointerup = () => { if (!drag) return; drag = null; trOpen(); }; box.onpointercancel = () => { drag = null; };
+  trPaint();
+}
+function trOpen() { const c = P.clips.find(x => x.id === trSel.c); trSel.b = trEnd(c.words, trSel.b); pause(); const w = plan().words.find(x => x.clip === trSel.c && x.i >= trSel.a && x.i <= trSel.b); if (w) seek(w.s + .01); const t = trText(c, trSel.a, trSel.b); trFix = { was: t, val: t }; trPaint(); const f = $('#trT'); f.focus({ preventScroll: true }); f.select(); }
+function trPaint(dragging) {
+  const el = $('#trans'), box = el.querySelector('.words'); el.querySelectorAll('.w').forEach(s => s.classList.toggle('sl', !!trSel && s.dataset.c === trSel.c && +s.dataset.i >= trSel.a && +s.dataset.i <= trSel.b)); const o = el.querySelector('.txpop'); if (o) o.remove(); if (!trFix || dragging) return;
+  const f = document.createElement('form'); f.className = 'txpop'; f.innerHTML = `<input type="text" id="trT" aria-label="Correct text" autocomplete="off" autocapitalize="off" spellcheck="true" value="${esc(trFix.val)}"><button class="btn sm pri" id="trOk">Save</button><button type="button" class="btn sm" id="trAll" hidden></button><button type="button" class="btn sm" id="trNext" title="Pick the next word too">+ next word</button>`; box.appendChild(f);
+  const a = el.querySelector('.w.sl'); f.style.left = '0'; const l = Math.max(0, a.offsetLeft - 60); if (l + f.offsetWidth + 60 > box.clientWidth) { f.style.left = 'auto'; f.style.right = '0'; } else f.style.left = l + 'px'; f.style.top = a.offsetTop - f.offsetHeight - 5 + 'px'; f.scrollIntoView({ block: 'nearest' });
+  const t = $('#trT'), all = $('#trAll'), c = P.clips.find(x => x.id === trSel.c); let n = 0; for (const x of P.clips) if (x.words && !x.off) n += R.findWords(trView(x), trFix.was).filter(h => !(x.id === c.id && h[0] <= trSel.b && h[1] >= trSel.a)).length;
+  const upd = () => { trFix.val = t.value; const v = t.value.trim(); all.hidden = !(n && v && v !== trFix.was); all.textContent = `Fix all ${n + 1}`; $('#trOk').textContent = v ? 'Save' : 'Hide'; $('#trNext').hidden = v !== trFix.was || !c.words[trSel.b + 1]; }; t.oninput = upd; upd();
+  t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { trSel = trFix = null; trPaint(); } }; f.onsubmit = e => { e.preventDefault(); trSave(); }; all.onclick = () => trSave(true); $('#trNext').onclick = () => { trSel.b++; trOpen(); };
 }
 function markWord() { const p = PL; if (!p) return; const w = p.words.find(x => T >= x.s && T < x.e); const prev = $('#trans .w.now'); if (prev && (!w || prev.dataset.c !== w.clip || +prev.dataset.i !== w.i)) prev.classList.remove('now'); if (w) { const e = $(`#trans .w[data-c="${w.clip}"][data-i="${w.i}"]`); if (e && !e.classList.contains('now')) { e.classList.add('now'); if (playing) e.scrollIntoView({ block: 'nearest' }); } } }
 /* ---------- chat ---------- */
@@ -700,7 +738,8 @@ function renderVersions() {
 
 /* ---------- storyboard: every beat of the edit; click one to play from there ---------- */
 let low = LS.get('rs.auto.low') || 'board', boardV = -1, boardIO = null, beatIx = -1;
-function setLow(v) { low = v; LS.set('rs.auto.low', v); $$('.ltabs [data-low]').forEach(b => { b.classList.toggle('on', b.dataset.low === v); b.setAttribute('aria-selected', b.dataset.low === v); }); $('#board').hidden = v !== 'board'; $('#trans').hidden = v !== 'words'; $('#lowHint').textContent = v === 'board' ? (P.clips.length ? 'Click a beat to play from there' : '') : (P.clips.some(c => c.words) ? 'Click a word to cut it or bring it back' : ''); if (v === 'board') renderBoard(); }
+function setLow(v) { low = v; LS.set('rs.auto.low', v); $$('.ltabs [data-low]').forEach(b => { b.classList.toggle('on', b.dataset.low === v); b.setAttribute('aria-selected', b.dataset.low === v); }); $('#board').hidden = v !== 'board'; $('#trans').hidden = v !== 'words'; setHint(); if (v === 'board') renderBoard(); }
+function setHint() { $('#lowHint').textContent = low === 'board' ? (P.clips.length ? 'Click a beat to play from there' : '') : P.clips.some(c => c.words) ? (trMode === 'fix' ? 'Click a word to correct it' : 'Click a word to cut it or bring it back') : ''; }
 $$('.ltabs [data-low]').forEach(b => b.onclick = () => setLow(b.dataset.low));
 const GNAME = { none: 'Captions', title: 'Title', stat: 'Stat', list: 'List', quote: 'Quote', behind: 'Behind you', mg: 'Motion' };
 function boardBeats() {
@@ -1275,7 +1314,7 @@ async function applyPlan(plan) {
 /* ================= the edit language: what the AI (or the offline helper) asks for → the real edit ================= */
 const AI0 = () => ({ fx: [], sounds: [], n: 0 });
 const U = () => window.RSUnderstand;
-const uClips = () => P.clips.map(c => ({ id: c.id, words: c.words, skip: c.off || c.backdrop || c.type !== 'video' }));
+const uClips = () => P.clips.map(c => ({ id: c.id, words: c.words && c.words.map(w => w.cap == null ? w : { ...w, w: w.cap }), skip: c.off || c.backdrop || c.type !== 'video' }));
 const keptIn = p => (cid, i) => !(p.why[cid] || [])[i];
 function restoreSnap(v) { P.s = Object.assign(clone(DEF), clone(v.s)); P.manual = clone(v.manual); P.ai = v.ai ? clone(v.ai) : null; if (v.studio) P.studio = Object.assign(STDEF(), clone(v.studio)); if (v.off) { const m = new Map(v.off); P.clips.forEach(c => { c.off = m.get(c.id); }); } planDirty(); renderAll(); draw(); }
 
@@ -1342,7 +1381,7 @@ function describe() {
   L.push('', 'TRANSCRIPT. Each line: when it plays in the finished video, then wordNumber:word. Words in {braces} are cut and not in the video.');
   const at = {}; p.words.forEach(w => { at[w.clip + ':' + w.i] = w.s; });
   P.clips.forEach((c, k) => { if (c.type !== 'video' || c.backdrop) return; const ws = c.words || []; L.push(`## clip ${k}${c.off ? ' (dropped, not in the video)' : ''}`); if (!ws.length) return L.push('(no speech found)'); let line = [], t = null;
-    ws.forEach((w, i) => { const k2 = at[c.id + ':' + i], cut = k2 === undefined; if (!cut && t == null) t = k2; line.push(cut ? `{${i}:${w.w}}` : `${i}:${w.w}`); if (line.length >= 16 || /[.?!]$/.test(w.w) || i === ws.length - 1) { L.push(`${t == null ? '(cut)' : t.toFixed(1) + 's'} ${line.join(' ')}`); line = []; t = null; } }); });
+    ws.forEach((w, i) => { const k2 = at[c.id + ':' + i], cut = k2 === undefined; if (!cut && t == null) t = k2; if (said(w)) line.push(cut ? `{${i}:${said(w)}}` : `${i}:${said(w)}`); if (line.length && (line.length >= 16 || /[.?!]$/.test(said(w)) || i === ws.length - 1)) { L.push(`${t == null ? '(cut)' : t.toFixed(1) + 's'} ${line.join(' ')}`); line = []; t = null; } }); });
   return L.join('\n');
 }
 
@@ -1408,7 +1447,7 @@ async function applyEdit(ed) {
     const d = R.FX[type]; if (u.needsFiles(type, d)) { problems.push(`${d.name} needs your own photos, which can't be added here: use another effect`); continue; }
     let at = null; if (f.at !== undefined || !x) { const r = readAt(f.at === undefined ? (u.isTrans(d) ? 'cuts' : u.whole(d) ? 'all' : 0) : f.at, f.each, p); if (r.bad) { problems.push(`${d.name}: ${r.bad}`); continue; } at = r.a; }
     let to; if (f.to != null) { const r = readAt(f.to, false, p); if (!r.bad) to = r.a[0]; }
-    const a0 = (at || x.at)[0], gen = { text: f.text, color: f.color, textColor: f.textColor, size: f.size, pos: f.pos, behind: f.behind }; let spoken = ''; if (a0.k === 'w') { const ws = P.clips.find(c => c.id === a0.c).words; spoken = ws.slice(a0.i, (a0.j != null && a0.j > a0.i ? a0.j : Math.min(ws.length - 1, a0.i + 2)) + 1).map(w => w.w).join(' ').replace(/[.,!?;:]+$/, ''); }
+    const a0 = (at || x.at)[0], gen = { text: f.text, color: f.color, textColor: f.textColor, size: f.size, pos: f.pos, behind: f.behind }; let spoken = ''; if (a0.k === 'w') { const ws = P.clips.find(c => c.id === a0.c).words; spoken = ws.slice(a0.i, (a0.j != null && a0.j > a0.i ? a0.j : Math.min(ws.length - 1, a0.i + 2)) + 1).map(said).filter(Boolean).join(' ').replace(/[.,!?;:]+$/, ''); }
     const st = u.settings(type, f.set || f.params || f.settings, gen, spoken), changed = f.text != null || Object.keys(f.set || f.params || {}).length > 0;
     if (!x || x.type !== type) { if (st.missing.length) { problems.push(`${d.name} (${type}) needs its text: send ${st.missing.join(', ')}`); continue; } }
     if (!x) { x = { id: 'f' + (++A.n), type, params: {}, at }; A.fx.push(x); } else if (x.type !== type) { x.type = type; x.params = {}; }

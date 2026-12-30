@@ -15,7 +15,7 @@ function styleOf(p) {
 }
 function captionsFor(env, p, st) {
   const words = env.words || [], W = R.W, H = R.H, fps = env.fps || 30, dur = Math.round((env.duration || 1) * 1000);
-  const key = [p.style, JSON.stringify(st.page), !!(st.behind && st.behind.enabled), +p.words || 0, p.highlights !== false, p.force || '', W, H, fps, dur, words.length, words.length ? words[0].s + words[words.length - 1].e : 0, (env.cuts || []).join(',')].join('|');
+  const key = [p.style, JSON.stringify(st.page), !!(st.behind && st.behind.enabled), +p.words || 0, p.highlights !== false, p.force || '', W, H, fps, dur, R.wordsKey ? R.wordsKey(words) : words.length, words.length ? words[0].s + words[words.length - 1].e : 0, (env.cuts || []).join(',')].join('|');
   let c = capCache.get(key); if (c && c.words === words) return c.cap;
   const ms = words.map(w => ({ text: String(w.w).trim(), startMs: Math.round(w.s * 1000), endMs: Math.round(w.e * 1000) })).filter(w => w.text);
   let cap = S.buildCaptions(ms, st, { width: W, height: H, fps, durationMs: dur }, { cuts: (env.cuts || []).map(x => Math.round(x * 1000)), maxWords: +p.words || undefined, forced: String(p.force || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean), emphasis: p.highlights === false ? 'off' : 'auto' });
@@ -36,7 +36,7 @@ async function rasterise(svg, W, H, asMask) {
   if (asMask) return lumaToAlpha(im, W, H);
   return im;
 }
-function jobKey(p, env, frame, layer) { return [p.style, p.accent || '', p.size || 1, p.y ?? -1, p.case || 'auto', p.shadow !== false, p.highlights !== false, +p.words || 0, p.force || '', R.W, R.H, env.fps || 30, (env.words || []).length, frame, layer].join('|'); }
+function jobKey(p, env, frame, layer) { return [p.style, p.accent || '', p.size || 1, p.y ?? -1, p.case || 'auto', p.shadow !== false, p.highlights !== false, +p.words || 0, p.force || '', R.W, R.H, env.fps || 30, R.wordsKey ? R.wordsKey(env.words) : (env.words || []).length, frame, layer].join('|'); }
 const svgImg = new Map(); // identical SVGs share one image (most frames of a page are the same once its words are in)
 async function build(p, env, frame, layer) {
   const st = styleOf(p), css = await cssFor(st), cap = captionsFor(env, p, st), W = R.W, H = R.H;

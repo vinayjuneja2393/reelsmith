@@ -117,6 +117,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;background:radi
 .words span.w{cursor:pointer;border-radius:5px;padding:1px 2px}@media (hover:hover){.words span.w:hover{background:var(--p3)}}
 .words span.w.x{text-decoration:line-through;text-decoration-thickness:2px;color:var(--dim);text-decoration-color:var(--c)}
 .words span.w.now{background:var(--acc);color:#fff}
+.words{position:relative}.words.fx{user-select:none;-webkit-user-select:none}.words.fx span.w{cursor:text}.words span.w.sl{background:var(--accA,rgba(107,92,255,.22));box-shadow:0 0 0 1px var(--acc)}.words span.w.hid{opacity:.45;text-decoration:line-through}
+.txpop{position:absolute;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%;padding:6px;background:var(--p1);border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.35);line-height:1.4}.txpop input{width:220px;flex:1 1 160px;font-size:15px;font-weight:600;user-select:text;-webkit-user-select:text}.txpop [hidden]{display:none}@media (max-width:900px){.txpop input{font-size:16px;height:42px}.txpop .btn{min-height:42px}}
 .words .gap{display:inline-block;font-size:10px;color:var(--dim);border:1px dashed var(--line2);border-radius:5px;padding:0 4px;margin:0 2px;vertical-align:1px}
 
 /* Claude chat */
@@ -321,6 +323,7 @@ button,.ibtn,.rbtn,.chip,.vchip,.tbtn,.seg button,.stcard,.mitem .add,.fxt .add,
 <script src="vendor/seg/selfie_segmentation.js"></script>
 <script src="seg-hd.js"></script>
 <script src="engine.js"></script>
+<script src="script-align.js"></script>
 <script src="fx-signature.js"></script>
 <script src="vfx-presets.js"></script>
 <script src="vfx-presets2.js"></script>
