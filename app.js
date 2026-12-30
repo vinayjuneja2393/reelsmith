@@ -96,7 +96,8 @@ async function importFiles(files, opts = {}) {
   const ids = []; if (files.length > 1) toast(`Adding ${files.length} files…`, 6000);
   for (const file of files) {
     const type = kindOf(file); if (!type) { toast(`${file.name}: unsupported file`); continue; }
-    const id = opts.relinkId || uid(type[0]);
+    const gone = !opts.relinkId && Object.keys(project.media).find(k => !media[k] && project.media[k].name === file.name && project.media[k].type === type);
+    const id = opts.relinkId || gone || uid(type[0]);
     try { await loadMedia(id, file, type); ids.push(id); } catch (e) { toast(`${file.name}: ${e.message}`, 3500); }
   }
   if (tab === 'media') renderLeft(); return ids;
@@ -267,18 +268,18 @@ $('#rail').onclick = e => { const b = e.target.closest('.rbtn'); if (b) { tab = 
 function panelMedia(L) {
   const items = Object.entries(project.media);
   L.innerHTML = `<div class="ph"><h2>Media</h2><button class="btn" id="bAddMedia">${ic('plus')}Import</button></div>
-    <div class="pbody"><div class="drop" id="mdrop">${ic('upload')}<b>Drop videos, images or music</b><span class="desc">Videos go straight onto the timeline</span></div>
+    <div class="pbody"><div class="drop" id="mdrop">${ic('upload')}<b>Drop videos, images or music</b><span class="desc">They go straight onto the timeline</span></div>
     <div class="mgrid">${items.map(([id, d]) => `<div class="mitem ${media[id] ? '' : 'offline'}" draggable="${!!media[id]}" data-mid="${id}" tabindex="0" title="${esc(d.name)}">
       ${d.type === 'audio' ? `<div style="height:100%;display:grid;place-items:center;background:linear-gradient(160deg,#0f2c22,#121214)"><svg class="i" style="width:34px;height:34px;color:#22c55e"><use href="#i-music"/></svg></div>` : '<canvas></canvas>'}
       <div class="badge">${ic(d.type === 'video' ? 'film' : d.type === 'image' ? 'image' : 'music')}${d.type === 'image' ? 'Image' : fmt(d.duration, false)}</div>
-      <button class="add" title="Add to timeline" aria-label="Add ${esc(d.name)} to timeline">${ic('plus')}</button>
+      ${project.clips.some(c => c.media === id) ? '<span class="ontl">On timeline</span>' : ''}<button class="add" title="Add to timeline" aria-label="Add ${esc(d.name)} to timeline">${ic('plus')}</button>
       <div class="meta"><span>${esc(d.name)}</span></div></div>`).join('')}</div>
     ${items.length ? '' : '<p class="desc" style="text-align:center;margin-top:18px">Your clips, screenshots and music live here.</p>'}</div>`;
   L.querySelectorAll('.mitem').forEach(it => {
     const id = it.dataset.mid, cv = it.querySelector('canvas'), m = media[id];
     if (cv && m && m.thumb) { cv.width = 240; cv.height = 320; cv.getContext('2d').drawImage(m.thumb, 0, 0); }
     it.querySelector('.add').onclick = e => { e.stopPropagation(); if (m) addClipFromMedia(id); };
-    it.onclick = () => { if (!m) { relinkId = id; $('#fRelink').value = ''; $('#fRelink').click(); } };
+    it.onclick = () => { if (!m) { relinkId = id; $('#fRelink').value = ''; $('#fRelink').click(); return; } const c = project.clips.find(c => c.media === id); if (c) { select('clip', c.id); reveal(c); seekTo(c.start); } else { addClipFromMedia(id); toast('Added to the timeline', 2500, { label: 'Undo', fn: undo }); } };
     it.ondragstart = e => { e.dataTransfer.setData('text/reelsmith', JSON.stringify({ kind: 'media', id })); e.dataTransfer.effectAllowed = 'copy'; dragPayload = { kind: 'media', id }; };
     it.ondragend = () => dragPayload = null;
   });
@@ -890,10 +891,17 @@ function addFx(type, at, extra = {}) {
 }
 /* every uploaded video goes on the timeline, one after another in the order picked, as a single undo step */
 function autoPlace(ids) {
-  const added = ids.filter(id => project.media[id]?.type === 'video').map(id => addClipFromMedia(id, null, 'video', true)).filter(Boolean); if (!added.length) return;
-  commit(); select('clip', added[0].id); fitZoom(); seekTo(added[0].start); $('#empty').classList.add('hide');
-  toast(added.length === 1 ? 'Added to the timeline' : `${added.length} videos added to the timeline`, 2000);
+  ids = ids.filter(id => project.media[id]); if (!ids.length) return; const back = ids.filter(id => project.clips.some(c => c.media === id));
+  commit();   // the files stay in Media, so Undo only takes them off the timeline
+  const added = ids.filter(id => !back.includes(id)).map(id => addClipFromMedia(id, null, null, true)).filter(Boolean);
+  if (back.length) { engine.cache = {}; renderAll(); seekTo(curT); if (!added.length) { fitZoom(); toast(back.length === 1 ? 'Your clip is back in the timeline' : `${back.length} clips are back in the timeline`, 2500); } }
+  if (!added.length) return;
+  const v = added.find(c => c.track === 'video') || added[0], n = k => added.filter(c => project.media[c.media].type === k).length, say = [[n('video'), 'video'], [n('image'), 'photo']].filter(x => x[0]).map(([k, w]) => k === 1 ? w : `${k} ${w}s`).concat(n('audio') ? ['music'] : []);
+  commit(); select('clip', v.id); fitZoom(); seekTo(v.start); if (v.track === 'video') $('#empty').classList.add('hide');
+  toast(`${(say.length > 1 ? say.slice(0, -1).join(', ') + ' and ' + say[say.length - 1] : say[0]).replace(/^./, m => m.toUpperCase())} added to the timeline`, 3500, { label: 'Undo', fn: undo });
 }
+/* a clip you add is never left outside the part of the timeline you can see */
+function reveal(c) { const [t0, t1] = viewT(); if (c.start < t0 - .01 || Math.min(clipEnd(c), c.start + (t1 - t0) * .5) > t1) fitZoom(); }
 function addClipFromMedia(id, at, track, quiet) {
   const d = project.media[id]; if (!d) return;
   track = track || (d.type === 'audio' ? 'audio' : 'video'); if (track === 'video' && d.type === 'audio') track = 'audio';
@@ -904,8 +912,8 @@ function addClipFromMedia(id, at, track, quiet) {
   start = fitSlot(track, start, len, null);
   const first = !project.clips.some(c => c.track === 'video') && track === 'video';
   const c = { id: uid('c'), media: id, track, start: +start.toFixed(3), in: 0, out: +len.toFixed(3), volume: track === 'audio' ? .35 : 1, muted: false, speed: 1, fit: 'fill', zoom: 1, x: 0, y: 0 };
-  if (track === 'video' && d.type === 'video' && d.w && d.h) { const sr = d.w / d.h, cr = R.W / R.H; if (Math.abs(sr - cr) > .25) c.fit = 'blur'; }
-  project.clips.push(c); if (quiet) return c; commit(); select('clip', c.id); if (first) { fitZoom(); seekTo(0); } else seekTo(curT);
+  if (track === 'video' && d.w && d.h) { const sr = d.w / d.h, cr = R.W / R.H; if (Math.abs(sr - cr) > .25) c.fit = 'blur'; }
+  project.clips.push(c); if (quiet) return c; commit(); select('clip', c.id); if (first) { fitZoom(); seekTo(0); } else { reveal(c); seekTo(curT); } if (tab === 'media') renderLeftKeepScroll();
   $('#empty').classList.add('hide');
 }
 function fitSlot(track, t, len, ignoreId) {
@@ -1003,7 +1011,7 @@ function renderTimeline() {
     (fxRows[f.lane ?? 0] || fxRows[0])?.appendChild(el); bindItem(el, 'fx', f);
   }
   const capLane = $('.trow.cap .tlane');
-  project.words.forEach((w, i) => { const el = document.createElement('div'); el.className = 'word' + (isSel('word', i) ? ' sel' : '') + (w.hide ? ' hid' : ''); el.style.left = w.s * pxs + 'px'; el.style.width = Math.max(4, (w.e - w.s) * pxs - 1) + 'px'; el.textContent = pxs > 25 ? w.w : ''; el.title = w.w; el.onpointerdown = e => { e.stopPropagation(); select('word', i); seekTo(w.s + .01); }; capLane.appendChild(el); });
+  project.words.forEach((w, i) => { const el = document.createElement('div'); el.className = 'word' + (isSel('word', i) ? ' sel' : '') + (w.hide ? ' hid' : ''); el.style.left = w.s * pxs + 'px'; el.style.width = pxs < 14 ? Math.max(1, (w.e - w.s) * pxs) + 'px' : Math.max(4, (w.e - w.s) * pxs - 1) + 'px'; if (pxs < 14) el.classList.add('tiny'); el.textContent = pxs > 25 ? w.w : ''; el.title = w.w; el.onpointerdown = e => { e.stopPropagation(); select('word', i); seekTo(w.s + .01); }; capLane.appendChild(el); });
   for (const c of project.clips) {
     const lane = $(c.track === 'video' ? '.trow.vid .tlane' : '.trow.aud .tlane'), d = project.media[c.media] || { name: 'missing', type: 'video' };
     const el = document.createElement('div'); el.className = `item clip ${c.track === 'audio' ? 'aud' : ''} ${d.type === 'image' ? 'img' : ''} ${c.muted ? 'muted' : ''} ${isSel('clip', c.id) ? 'sel' : ''}`;
@@ -1018,7 +1026,7 @@ function renderTimeline() {
   placePlayhead();
 }
 function rulerHTML(lw) {
-  const steps = [.1, .25, .5, 1, 2, 5, 10, 15, 30, 60]; const maj = steps.find(s => s * pxs >= 70) || 60, minr = maj / (maj >= 1 ? 5 : 2.5);
+  const steps = [.1, .25, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600]; const maj = steps.find(s => s * pxs >= 70) || 3600, minr = maj / (maj >= 1 ? 5 : 2.5);
   let h = ''; const end = lw / pxs;
   for (let k = 0; k * minr <= end; k++) { const t = +(k * minr).toFixed(4); const isM = Math.abs(t / maj - Math.round(t / maj)) < 1e-6; h += `<div class="tk ${isM ? 'maj' : 'min'}" style="left:${t * pxs}px"></div>`; if (isM) h += `<div class="lb" style="left:${t * pxs}px">${maj < 1 ? fmt(t) : fmt(t, false)}</div>`; }
   return h + erRulerExtra();
@@ -1026,20 +1034,21 @@ function rulerHTML(lw) {
 function paintClip(el, c) {
   const m = media[c.media], len = clipLen(c), w = Math.max(8, Math.round(len * pxs)), hgt = c.track === 'video' ? 58 : 38, k = spd(c);
   const st = el.querySelector('canvas.strip'), wv = el.querySelector('canvas.wave');
+  const cw = Math.min(w, 16000), sx = cw / w;   // browsers refuse very wide pictures: draw smaller and let it stretch
   if (m && c.track === 'video') {
-    st.width = w; st.height = hgt; const x = st.getContext('2d'); const tw = hgt * 9 / 16;
+    st.width = cw; st.height = hgt; const x = st.getContext('2d'); x.scale(sx, 1); const tw = hgt * 9 / 16;
     if (m.type === 'image') { for (let px = 0; px < w; px += tw) x.drawImage(m.thumb, px, 0, tw, hgt); }
     else if (m.strip?.length) { for (let px = 0; px < w; px += tw) { const t = erSrc(c, c.start + (px + tw / 2) / pxs); const i = clamp(Math.floor(t / m.duration * m.strip.length), 0, m.strip.length - 1); x.drawImage(m.strip[i], px, 0, tw, hgt); } x.fillStyle = 'rgba(10,10,30,.35)'; x.fillRect(0, 0, w, hgt); }
   }
   if (m && m.peaks) {
-    wv.width = w; wv.height = hgt; const x = wv.getContext('2d'), mid = c.track === 'video' ? hgt - 9 : hgt / 2, amp = c.track === 'video' ? 8 : hgt / 2 - 4;
-    x.fillStyle = c.track === 'video' ? 'rgba(255,255,255,.75)' : 'rgba(74,222,128,.9)';
-    for (let px = 0; px < w; px += 2) { const t = erSrc(c, c.start + px / pxs), i = Math.floor(t * 50), v = m.peaks[i] || 0; const hh = Math.max(1, v * amp); x.fillRect(px, mid - hh, 1.4, hh * 2); }
+    wv.width = cw; wv.height = hgt; const x = wv.getContext('2d'), mid = c.track === 'video' ? hgt - 9 : hgt / 2, amp = c.track === 'video' ? 8 : hgt / 2 - 4;
+    x.scale(sx, 1); x.fillStyle = c.track === 'video' ? 'rgba(255,255,255,.75)' : 'rgba(74,222,128,.9)';
+    for (let px = 0; px < w; px += 2 / sx) { const t = erSrc(c, c.start + px / pxs), i = Math.floor(t * 50), v = m.peaks[i] || 0; const hh = Math.max(1, v * amp); x.fillRect(px, mid - hh, 1.4 / sx, hh * 2); }
     if (c.track === 'audio' && m.beats && c === erMusicClip()) { const bars = new Set(erBeatTimes(true)); x.fillStyle = 'rgba(255,255,255,.55)'; for (const b of erBeatTimes()) { const px = (b - c.start) * pxs; if (px < 0 || px > w) continue; x.fillRect(px, 0, bars.has(b) ? 2 : 1, bars.has(b) ? hgt : 6); } }
   }
   const fcv = c.track === 'video' && m && m.type !== 'audio' ? st : m && m.peaks ? wv : null; if (fcv && (c.fadeIn || c.fadeOut)) { const x = fcv.getContext('2d'), H2 = fcv.height; x.fillStyle = 'rgba(0,0,0,.45)'; if (c.fadeIn) { x.beginPath(); x.moveTo(0, 0); x.lineTo(c.fadeIn * pxs, 0); x.lineTo(0, H2); x.fill(); } if (c.fadeOut) { const e = w; x.beginPath(); x.moveTo(e, 0); x.lineTo(e - c.fadeOut * pxs, 0); x.lineTo(e, H2); x.fill(); } }
 }
-function placePlayhead() { const p = $('#playhead'); if (p) p.style.left = tX(curT) + 'px'; const rh = $('.trow.ruler .thead'); if (rh) rh.textContent = fmt(curT); }
+function placePlayhead() { const p = $('#playhead'); if (p) p.style.left = tX(curT) + 'px'; const np = $('#tlNav .np'); if (np) np.style.left = clamp(curT / navT(), 0, 1) * 100 + '%'; const rh = $('.trow.ruler .thead'); if (rh) rh.textContent = fmt(curT); }
 function followPlayhead() { const s = $('#tlScroll'), x = tX(curT); if (x > s.scrollLeft + s.clientWidth - 60 || x < s.scrollLeft + HEAD()) s.scrollLeft = x - HEAD() - 40; }
 function timeFromEvent(e) { const r = $('#tlInner').getBoundingClientRect(); return (e.clientX - r.left - HEAD()) / pxs; }
 function rulerDown(e) { e.preventDefault(); if (playing) stop(); const go = ev => seekTo(snapT(timeFromEvent(ev), null, true)); go(e); const mv = ev => go(ev); window.addEventListener('pointermove', mv); window.addEventListener('pointerup', () => { window.removeEventListener('pointermove', mv); $('#snapline').style.display = 'none'; }, { once: true }); }
@@ -1124,7 +1133,7 @@ stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.ad
 stage.addEventListener('dragleave', () => stage.classList.remove('dragover'));
 stage.addEventListener('drop', async e => {
   e.preventDefault(); stage.classList.remove('dragover');
-  if (e.dataTransfer.files.length) { const files = [...e.dataTransfer.files]; const rec = files.find(f => f.name.endsWith('.json')); if (rec) return importRecipe(JSON.parse(await rec.text())); const ids = await importFiles(files); ids.forEach(id => addClipFromMedia(id)); return; }
+  if (e.dataTransfer.files.length) { const files = [...e.dataTransfer.files]; const rec = files.find(f => f.name.endsWith('.json')); if (rec) return importRecipe(JSON.parse(await rec.text())); autoPlace(await importFiles(files)); return; }
   let p = dragPayload; try { p = JSON.parse(e.dataTransfer.getData('text/reelsmith')); } catch (err) {}
   if (p?.kind === 'fx') addFx(p.type, curT); if (p?.kind === 'media') addClipFromMedia(p.id);
 });
@@ -1147,13 +1156,45 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('wheel', e => { const d = dragTarget(); if (!d || d.kind !== 'clip') return; e.preventDefault(); d.o.zoom = +clamp((d.o.zoom || 1) * Math.exp(-e.deltaY * .0015), .3, 5).toFixed(3); draw(); clearTimeout(stage.wt); stage.wt = setTimeout(() => { commit(); renderInsp(); }, 300); }, { passive: false });
 
-/* zoom */
-const ZMIN = 8, ZMAX = 500, zToPx = v => ZMIN * Math.pow(ZMAX / ZMIN, v / 100), pxToZ = p => Math.log(p / ZMIN) / Math.log(ZMAX / ZMIN) * 100;
-function setZoom(p, anchorT) { const s = scrollEl, aT = anchorT ?? curT, ax = tX(aT) - s.scrollLeft; pxs = clamp(p, ZMIN, ZMAX); $('#zoom').value = pxToZ(pxs); renderTimeline(); s.scrollLeft = tX(aT) - ax; }
-function fitZoom() { setZoom((scrollEl.clientWidth - HEAD() - 40) / duration(), 0); scrollEl.scrollLeft = 0; }
-$('#zoom').oninput = e => setZoom(zToPx(+e.target.value));
+/* zoom: the far end always shows the whole video with room to spare, however long it is */
+const ZMAX = 500, viewW = () => Math.max(80, scrollEl.clientWidth - HEAD());
+const fitPx = () => { const D = Math.max(.5, duration()), w = viewW(), a = (w - 40) / D; return Math.min(ZMAX, D > 60 ? Math.min(a, (w - 4) / (D + 6)) : a); };
+const zMin = () => Math.min(8, fitPx() * .5), zToPx = v => zMin() * Math.pow(ZMAX / zMin(), v / 100), pxToZ = p => Math.log(p / zMin()) / Math.log(ZMAX / zMin()) * 100;
+const viewT = () => [scrollEl.scrollLeft / pxs, (scrollEl.scrollLeft + viewW()) / pxs];
+/* zoom around the pointer, else the playhead, else the middle of what you see */
+function setZoom(p, anchorT) { const s = scrollEl, [t0, t1] = viewT(), aT = anchorT ?? (curT >= t0 && curT <= t1 ? curT : (t0 + t1) / 2), ax = tX(aT) - s.scrollLeft; pxs = clamp(p, zMin(), ZMAX); $('#zoom').value = pxToZ(pxs); renderTimeline(); s.scrollLeft = tX(aT) - ax; paintNav(); }
+function fitZoom() { setZoom(fitPx(), 0); scrollEl.scrollLeft = 0; paintNav(); }
+function showRange(t0, t1) { t0 = Math.max(0, t0); setZoom(viewW() / Math.max(.4, t1 - t0), t0); scrollEl.scrollLeft = t0 * pxs; paintNav(); }
+let zRaf = 0, zJob = null; const soon = fn => { zJob = fn; if (!zRaf) zRaf = requestAnimationFrame(() => { zRaf = 0; const f = zJob; zJob = null; f(); }); };   // one redraw per frame while you drag
+$('#zoom').oninput = e => { const v = +e.target.value; soon(() => setZoom(zToPx(v))); };
 $('#bZi').onclick = () => setZoom(pxs * 1.4); $('#bZo').onclick = () => setZoom(pxs / 1.4); $('#bFit').onclick = fitZoom;
-scrollEl.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(pxs * Math.exp(-e.deltaY * .0025), timeFromEvent(e)); } }, { passive: false });
+let zWheel = 1; scrollEl.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); const t = timeFromEvent(e); zWheel *= Math.exp(-e.deltaY * .0025); soon(() => { const k = zWheel; zWheel = 1; setZoom(pxs * k, t); }); }
+  else if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (scrollEl.scrollHeight <= scrollEl.clientHeight + 2 || e.target.closest('.ruler'))) { e.preventDefault(); scrollEl.scrollLeft += e.deltaY; }
+}, { passive: false });
+/* two fingers on a phone or tablet */
+{ let pinch = null; const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => ({ clientX: (t[0].clientX + t[1].clientX) / 2 });
+  scrollEl.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: gap(e.touches), px: pxs, t: timeFromEvent(mid(e.touches)) }; }, { passive: true });
+  scrollEl.addEventListener('touchmove', e => { if (!pinch || e.touches.length !== 2) return; e.preventDefault(); const k = gap(e.touches) / pinch.d, q = pinch; soon(() => setZoom(q.px * k, q.t)); }, { passive: false });
+  scrollEl.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }); }
+
+/* overview strip under the timeline: the whole video at a glance. Drag the window to move, drag its ends to zoom */
+const navT = () => Math.max(.5, duration() * 1.015);
+function paintNav() {
+  const n = $('#tlNav'); if (!n) return; const has = project.clips.length > 0; n.classList.toggle('off', !has); if (!has) return;
+  const T = navT(), [t0, t1] = viewT(), pc = t => clamp(t / T, 0, 1) * 100, key = project.clips.map(c => c.id + c.track[0] + c.start + '-' + clipEnd(c)).join() + T;
+  if (n.dataset.k !== key) { n.dataset.k = key; n.querySelector('.nc').innerHTML = project.clips.map(c => `<i class="${c.track === 'audio' ? 'a' : ''}" style="left:${pc(c.start)}%;width:${Math.max(.3, pc(clipEnd(c)) - pc(c.start))}%"></i>`).join(''); }
+  const w = n.querySelector('.nw'), a = pc(t0), z = pc(t1); w.style.left = a + '%'; w.style.width = Math.max(z - a, 0) + '%'; n.querySelector('.np').style.left = pc(curT) + '%';
+}
+{ const n = $('#tlNav'), at = e => { const r = n.querySelector('.nt').getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * navT(); };
+  n.onpointerdown = e => {
+    if (e.button > 0) return; e.preventDefault(); try { n.setPointerCapture(e.pointerId); } catch (err) {} let [a, b] = viewT(); b = Math.min(b, navT()); const g = e.target.closest('.g'), x0 = at(e), len = b - a;
+    if (!g && !e.target.closest('.nw')) { a = clamp(x0 - len / 2, 0, Math.max(0, navT() - len)); b = a + len; scrollEl.scrollLeft = a * pxs; }
+    const min = Math.max(.4, viewW() / ZMAX);
+    n.onpointermove = ev => { const t = at(ev); if (!g) { scrollEl.scrollLeft = (a + t - x0) * pxs; return; } const l = g.classList.contains('l'); soon(() => l ? showRange(clamp(t, 0, b - min), b) : showRange(a, Math.max(a + min, t >= navT() * .995 && a <= .01 ? viewW() / fitPx() : t))); };
+    n.onpointerup = n.onpointercancel = () => { n.onpointermove = n.onpointerup = n.onpointercancel = null; };
+  };
+  n.ondblclick = fitZoom; scrollEl.addEventListener('scroll', paintNav, { passive: true }); window.addEventListener('resize', () => setTimeout(paintNav, 60)); }
 $('#tlResize').onpointerdown = e => { const y0 = e.clientY, h0 = $('#tl').getBoundingClientRect().height; const mv = ev => { document.documentElement.style.setProperty('--tl', clamp(h0 - (ev.clientY - y0), 160, innerHeight * .6) + 'px'); fitStage(); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', () => window.removeEventListener('pointermove', mv), { once: true }); };
 
 /* ================= INSPECTOR ================= */
@@ -1550,7 +1591,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { stop(); seekTo(curT - (e.shiftKey ? 1 : 1 / PREVIEW_FPS)); }
   else if (e.key === 'ArrowRight') { stop(); seekTo(curT + (e.shiftKey ? 1 : 1 / PREVIEW_FPS)); }
   else if (e.key === 'Home') { stop(); seekTo(0); } else if (e.key === 'End') { stop(); seekTo(duration()); }
-  else if (e.key === '=' || e.key === '+') setZoom(pxs * 1.4); else if (e.key === '-') setZoom(pxs / 1.4);
+  else if (e.key === '=' || e.key === '+') setZoom(pxs * 1.4); else if (e.key === '-' || e.key === '_') setZoom(pxs / 1.4); else if (e.key === '0' && !mod) fitZoom();
   else if (e.key === 'Escape') { multi = null; select(null); modal(); txSel = txFix = null; if (tab === 'transcript') renderLeftKeepScroll(); }
 });
 window.addEventListener('resize', () => { fitStage(); renderTimeline(); });
@@ -1718,7 +1759,7 @@ function openMenu(btn, items, run) { const m = $('#moreMenu'); if (m.classList.c
   m.dataset.for = btn.id; m.innerHTML = items.map(([id, i, l, k]) => `<button role="menuitem" data-go="${id}">${ic(i)}<span>${l}</span>${k ? `<span class="kbd">${k}</span>` : ''}</button>`).join('');
   const r = btn.getBoundingClientRect(), up = r.top > innerHeight / 2, narrow = innerWidth < 640; m.style.width = narrow ? 'auto' : ''; m.style.left = narrow ? '8px' : Math.max(8, Math.min(innerWidth - 248, r.right - 240)) + 'px'; m.style.right = narrow ? '8px' : 'auto'; m.style.top = up ? 'auto' : (r.bottom + 6) + 'px'; m.style.bottom = up ? (innerHeight - r.top + 6) + 'px' : 'auto'; m.style.transformOrigin = up ? 'bottom right' : 'top right';
   m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { m.classList.remove('on'); run(b.dataset.go); }); m.classList.add('on'); }
-function showKeys() { modal(`<h3 style="margin:0 0 14px">Keyboard shortcuts</h3><dl class="kv" style="font-size:13px;gap:9px 24px"><dt>Play / pause</dt><dd><span class="kbd">Space</span></dd><dt>Split at playhead</dt><dd><span class="kbd">S</span></dd><dt>Delete</dt><dd><span class="kbd">Del</span></dd><dt>Ripple delete</dt><dd><span class="kbd">⇧ Del</span></dd><dt>Duplicate</dt><dd><span class="kbd">Ctrl D</span></dd><dt>Correct a script word</dt><dd><span class="kbd">C</span></dd><dt>Type the script freely</dt><dd><span class="kbd">Alt C</span></dd><dt>Find in the script</dt><dd><span class="kbd">Ctrl F</span></dd><dt>Script word: capitals / punctuation</dt><dd>hold <span class="kbd">Z</span> / <span class="kbd">X</span> + click</dd><dt>Undo / redo</dt><dd><span class="kbd">Ctrl Z</span> <span class="kbd">Ctrl ⇧ Z</span></dd><dt>Marker / all markers</dt><dd><span class="kbd">M</span> <span class="kbd">⇧ M</span></dd><dt>Previous / next marker</dt><dd><span class="kbd">;</span> <span class="kbd">'</span></dd><dt>In / out / clear</dt><dd><span class="kbd">I</span> <span class="kbd">O</span> <span class="kbd">Alt X</span></dd><dt>Freeze frame</dt><dd><span class="kbd">F</span></dd><dt>Snapping</dt><dd><span class="kbd">N</span></dd><dt>Search everything</dt><dd><span class="kbd">Ctrl K</span></dd></dl><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn pri" id="kOk">Done</button></div>`); const mb = $('#mbox'); if (mb) mb.style.maxWidth = '520px'; $('#kOk').onclick = () => modal(null); $('#kOk').focus(); }
+function showKeys() { modal(`<h3 style="margin:0 0 14px">Keyboard shortcuts</h3><dl class="kv" style="font-size:13px;gap:9px 24px"><dt>Play / pause</dt><dd><span class="kbd">Space</span></dd><dt>Split at playhead</dt><dd><span class="kbd">S</span></dd><dt>Delete</dt><dd><span class="kbd">Del</span></dd><dt>Ripple delete</dt><dd><span class="kbd">⇧ Del</span></dd><dt>Duplicate</dt><dd><span class="kbd">Ctrl D</span></dd><dt>Correct a script word</dt><dd><span class="kbd">C</span></dd><dt>Type the script freely</dt><dd><span class="kbd">Alt C</span></dd><dt>Find in the script</dt><dd><span class="kbd">Ctrl F</span></dd><dt>Script word: capitals / punctuation</dt><dd>hold <span class="kbd">Z</span> / <span class="kbd">X</span> + click</dd><dt>Timeline: zoom in / out</dt><dd><span class="kbd">+</span> <span class="kbd">-</span> or <span class="kbd">Ctrl</span> + scroll</dd><dt>Timeline: see everything</dt><dd><span class="kbd">0</span></dd><dt>Undo / redo</dt><dd><span class="kbd">Ctrl Z</span> <span class="kbd">Ctrl ⇧ Z</span></dd><dt>Marker / all markers</dt><dd><span class="kbd">M</span> <span class="kbd">⇧ M</span></dd><dt>Previous / next marker</dt><dd><span class="kbd">;</span> <span class="kbd">'</span></dd><dt>In / out / clear</dt><dd><span class="kbd">I</span> <span class="kbd">O</span> <span class="kbd">Alt X</span></dd><dt>Freeze frame</dt><dd><span class="kbd">F</span></dd><dt>Snapping</dt><dd><span class="kbd">N</span></dd><dt>Search everything</dt><dd><span class="kbd">Ctrl K</span></dd></dl><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn pri" id="kOk">Done</button></div>`); const mb = $('#mbox'); if (mb) mb.style.maxWidth = '520px'; $('#kOk').onclick = () => modal(null); $('#kOk').focus(); }
 $('#bMore').onclick = e => { e.stopPropagation(); openMenu(e.currentTarget, MORE, id => id === 'keys' ? showKeys() : id === 'format' ? setTimeout(() => $('#ratio').click(), 0) : $('#' + id).click()); };
 $('#bTools').onclick = e => { e.stopPropagation(); openMenu(e.currentTarget, TOOLS, id => ({ mark: erAddMarker, marks: erMarkerList, in: erSetIn, out: erSetOut, clrio: erClearIO, ripple: erRippleDelete, beat: erCutToBeat })[id]()); };
 document.addEventListener('keydown', e => { if ((e.key === '?' || (e.key === '/' && e.shiftKey)) && !e.ctrlKey && !e.metaKey && !e.target.matches('input,textarea,select,[contenteditable]')) { e.preventDefault(); showKeys(); } });

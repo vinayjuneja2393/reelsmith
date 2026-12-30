@@ -443,7 +443,7 @@ details.legacy summary{padding:var(--s2) 0}
 @media (max-width:820px){:root{--left:260px;--trackhead:96px}.logo{font-size:0;gap:0}.logo .mark{width:30px;height:30px}.tc{min-width:0}}
 /* phone: single column, bottom tab bar, sheets */
 @media (max-width:640px){
-  :root{--hdr:56px;--tl:34vh;--trackhead:78px}
+  :root{--hdr:56px;--tl:calc(34vh + 20px);--trackhead:78px}
   html,body{height:100dvh}
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--hdr) minmax(0,1fr) var(--tl) calc(var(--tab) + env(safe-area-inset-bottom));height:100dvh}
   #app>*{min-width:0}
@@ -759,7 +759,7 @@ header{min-width:0}header>*{flex-shrink:0}
 }
 :root[data-theme=light]{--acc:#0fa874;--acc2:#0b9466;--accA:rgba(15,168,116,.1);--accB:rgba(15,168,116,.32);--cta:#0fa874;--cta2:#14c088;--acc-ink:#fff}
 [data-theme=light] #playhead:before,[data-theme=light] #playhead:after{background:#15151c!important}[data-theme=light] .mtabs a.on{color:#fff!important}[data-theme=light] .vadd{color:#fff}[data-theme=light] .vxc,[data-theme=light] .vxlogo{background:#fff}[data-theme=light] #stageWrap{background-color:#ececef}
-:root{--hdr:46px;--rail:58px;--left:316px;--right:300px;--tl:300px;--trackhead:128px;--gap:6px;--prad:12px}
+:root{--hdr:46px;--rail:58px;--left:316px;--right:300px;--tl:326px;--trackhead:128px;--gap:6px;--prad:12px}
 html,body{font-size:13px}
 body{background:var(--bg)!important}
 #app{gap:var(--gap);padding:0 var(--gap) var(--gap);grid-template-columns:var(--rail) var(--left) minmax(0,1fr) var(--right)!important;grid-template-rows:var(--hdr) minmax(0,1fr) var(--tl)}
@@ -944,9 +944,9 @@ main{overflow:hidden;background:var(--p1)!important}
 .vxclip h4{margin-bottom:6px!important}.vxclip .vrow{min-height:34px}
 #insp .kv{font-size:11.5px}#insp .swatches .swatch{width:22px;height:22px;border-radius:7px}
 #stage{container-type:size}
-@container (max-width:230px){#empty{gap:8px;padding:12px}#empty p,#empty .resume{display:none!important}#empty h3{font-size:13px!important}#empty svg{width:24px!important;height:24px!important}#empty .btn{height:30px;padding:0 10px;font-size:12px}}
-@media (max-height:860px) and (min-width:641px){:root{--tl:248px}}
-@media (max-height:720px) and (min-width:641px){:root{--tl:210px}}
+@container (max-width:230px){#empty{gap:8px;padding:12px}#empty p,#empty .resume em{display:none!important}#empty .resume{padding:6px 10px!important;font-size:12px;max-width:100%}#empty h3{font-size:13px!important}#empty svg{width:24px!important;height:24px!important}#empty .btn{height:30px;padding:0 10px;font-size:12px}}
+@media (max-height:860px) and (min-width:641px){:root{--tl:274px}}
+@media (max-height:720px) and (min-width:641px){:root{--tl:234px}}
 .vchips2.seg2{display:grid;grid-template-columns:1fr 1fr;padding:2px;gap:2px;background:var(--p2);border:1px solid var(--line);border-radius:8px}
 .vchips2.seg2 button{border:0;background:none;height:28px;display:flex;align-items:center;justify-content:center;gap:6px}.vchips2.seg2 button svg{width:13px;height:13px}
 .vchips2.seg2 button.on{background:var(--accA);color:var(--acc2)}
@@ -1052,6 +1052,18 @@ textarea.txed:focus-visible,.txpop input:focus-visible{outline:none}
 #left .acts .btn{padding:0 10px}
 [data-theme=light] .txpop{background:#fff;box-shadow:0 14px 40px rgba(20,20,40,.18)}
 @media (max-width:640px){body.left-open #toast{bottom:auto!important;top:calc(var(--hdr) + 52px)!important}.ph .ibtn#bFind{width:40px;height:40px}.txpop .btn,.txfind .btn,.txpop .ibtn{height:40px}.txpop .ibtn{width:40px}.txpop input,.txfind input{height:44px;font-size:16px}.txpop .r:first-child .btn{height:44px}textarea.txed,.tx{font-size:16px}.tx span{padding:4px 2px}}
+/* ---------- timeline overview + zoom ---------- */
+#zoom{width:150px}
+#tlNav{flex:none;height:26px;padding:4px 14px 6px calc(var(--trackhead) + 0px);touch-action:none;-webkit-user-select:none;user-select:none;border-top:1px solid var(--line)}#tlNav.off{display:none}
+.nt{position:relative;height:16px;border-radius:5px;background:var(--p2);cursor:pointer}
+.nc{position:absolute;inset:0;overflow:hidden;border-radius:5px}.nc i{position:absolute;top:3px;height:6px;border-radius:2px;background:var(--mute);opacity:.55;box-shadow:inset -1px 0 0 var(--p2)}.nc i.a{top:11px;height:2px;background:var(--ok)}
+.nw{position:absolute;top:-1px;bottom:-1px;min-width:26px;border:1.5px solid var(--acc);border-radius:6px;background:var(--accA);cursor:grab}.nw:active{cursor:grabbing}
+.nw .g{position:absolute;top:0;bottom:0;width:11px;background:var(--acc);cursor:ew-resize}.nw .g:before{content:"";position:absolute;inset:0 -7px}.nw .g:after{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:rgba(0,0,0,.55)}.nw .g.l{left:0;border-radius:4px 0 0 4px}.nw .g.r{right:0;border-radius:0 4px 4px 0}
+.np{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--text);border-radius:2px;pointer-events:none}
+.word.tiny{border:0;padding:0;border-radius:1px;background:rgba(46,211,183,.55);box-shadow:inset -1px 0 0 var(--p1)}
+.mitem:not(:has(.ontl)) .add{opacity:1}.mitem .ontl{position:absolute;left:7px;top:32px;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.7);color:#fff;font-size:10.5px;font-weight:600;z-index:1}
+@media (max-width:1180px){#zoom{width:96px}}
+@media (max-width:640px){#tlNav{height:36px;padding:8px 12px 8px}.nt{height:20px}.nw{min-width:44px}.nw .g{width:16px}.nw .g:after{left:7px}#bZo,#bZi{display:inline-grid!important}}
 </style>
 </head>
 <body>
@@ -1157,6 +1169,7 @@ textarea.txed:focus-visible,.txpop input:focus-visible{outline:none}
       </div>
     </div>
     <div id="tlScroll"><div id="tlInner"></div></div>
+    <div id="tlNav" class="off" title="Drag to move along the video. Drag the ends to zoom. Double-click to see everything"><div class="nt"><div class="nc"></div><div class="nw"><i class="g l"></i><i class="g r"></i></div><b class="np"></b></div></div>
   </section>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
